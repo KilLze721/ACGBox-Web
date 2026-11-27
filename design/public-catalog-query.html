@@ -149,8 +149,8 @@
     .detail-nav span { color:var(--muted); font-size:12px; border-left:1px solid var(--line); padding-left:10px }
     /* 右栏跨过主栏的两行，多出的高度留在弹性下行，不推迟概要或同系列的起点。 */
     .detail-layout { display:grid; grid-template:"hero rail" auto "followup rail" minmax(0,1fr) / minmax(0,1fr) minmax(278px,28%); column-gap:28px; align-items:start }
-    /* 完整标题占主栏首行，下方才由封面和资料组成两列。 */
-    .detail-hero { grid-area:hero; display:grid; grid-template:"heading heading" auto "poster overview" auto / clamp(142px,16vw,190px) minmax(0,1fr); gap:18px 22px; align-items:start }
+    /* 左侧仅放等比封面；右侧标题、资料和简介按阅读顺序衔接。 */
+    .detail-hero { grid-area:hero; display:grid; grid-template:"poster heading" auto "poster overview" minmax(0,1fr) / clamp(158px,17vw,220px) minmax(0,1fr); gap:15px 22px; align-items:start }
     .detail-poster { grid-area:poster; min-width:0 }
     .detail-poster > .cover { border-radius:14px }
     .detail-overview { grid-area:overview; min-width:0 }
@@ -305,18 +305,20 @@
     @media (max-width:850px) {
       /* 平板先将互动栏移到概要下，保留封面旁的资料与简介。 */
       .detail-layout { display:block }
-      .detail-hero { grid-template-columns:150px minmax(0,1fr); gap:15px 16px }
+      .detail-hero { grid-template-columns:162px minmax(0,1fr); gap:14px 18px }
       .detail-summary-copy { --summary-lines:3 }
       .detail-rail { margin-top:18px }
       .detail-aside { padding-bottom:0 }
     }
     @media (max-width:720px) {
       .wrap { width:calc(100% - 26px) }
-      /* 手机仍是标题、封面及资料、简介，正文横跨整栏。 */
-      .detail-hero { grid-template:"heading heading" auto "poster facts" auto "summary summary" auto / 130px minmax(0,1fr) }
+      /* 手机首屏并排显示封面与紧凑资料，简介另起整行，避免正文被挤成窄列。 */
+      .detail-hero { grid-template:"poster heading" auto "poster facts" minmax(0,1fr) "summary summary" auto / clamp(118px,23vw,156px) minmax(0,1fr); gap:10px 14px }
       .detail-overview { display:contents }
-      .detail-key { grid-area:facts }
-      .detail-summary { grid-area:summary; margin-top:0 }
+      .detail-key { grid-area:facts; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:min(100%,28rem); gap:7px 12px; padding:10px }
+      .detail-summary { grid-area:summary; margin-top:4px }
+      .detail-copy { min-height:34px }
+      .detail-engagement :is(.favorite-options .option,.score-option) { min-height:40px }
       .masthead { grid-template-columns:auto minmax(0,1fr) auto; gap:8px }
       .masthead .sample { display:none }
       .account-menu { right:13px }
@@ -344,10 +346,10 @@
       .work { grid-template-columns:65px minmax(0,1fr); padding:10px 0; gap:10px }
       .work h3 { font-size:16px }
       .detail-nav { margin:9px 0 7px }
-      .detail-hero { grid-template-columns:98px minmax(0,1fr); gap:14px 12px }
-      .detail-poster > .cover { border-radius:10px }
+      .detail-hero { grid-template-columns:clamp(90px,30vw,122px) minmax(0,1fr); gap:9px 12px }
+      .detail-poster > .cover { border-radius:11px }
       .detail-heading h1 { font-size:22px }
-      .detail-key { gap:7px 12px; padding:9px }
+      .detail-key { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; padding:8px 9px }
       .detail-facts dt { font-size:11px }
       .detail-panel:not(.detail-summary,.detail-aside) { padding-block:15px }
       .detail-aside { padding-top:15px }
