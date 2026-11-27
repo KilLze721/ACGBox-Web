@@ -164,29 +164,46 @@
     .detail-back { display:inline-flex; align-items:center; gap:6px; min-height:37px; padding:3px 4px; border:0; background:none; color:var(--lilac); font-weight:600 }
     .detail-back:hover { text-decoration:underline; text-underline-offset:3px }
     .detail-nav span { color:var(--muted); font-size:12px; border-left:1px solid var(--line); padding-left:10px }
-    .detail-hero { display:grid; grid-template-columns:146px minmax(0,1fr); gap:18px; align-items:start; padding:16px; border-radius:var(--radius-panel); background:radial-gradient(ellipse at top right,var(--corner),transparent 54%),var(--surface) }
+    /* 首屏优先呈现日期和状态；窄屏用同一组字段换行。 */
+    .detail-hero { display:grid; grid-template-columns:150px minmax(0,1fr); gap:20px; align-items:start; padding:18px; border-radius:var(--radius-panel); background:radial-gradient(ellipse at top right,var(--corner),transparent 54%),var(--surface) }
     .detail-heading { overflow-wrap:anywhere }
-    .detail-kind { display:inline-block; margin-bottom:4px; color:var(--muted); font-size:12px }
+    .detail-kind { display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:8px; color:var(--lilac); background:var(--selected); font-size:12px; font-weight:650 }
     .detail-heading .alias { font-size:14px; margin-top:5px }
-    .detail-facts,.detail-credits { display:grid; gap:8px 12px; margin:14px 0 0 }
+    .detail-key { display:flex; flex-wrap:wrap; gap:7px 20px; margin:10px 0 0 }
+    .detail-key div { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px }
+    .detail-key dt { color:var(--muted); font-size:12px }
+    .detail-key dd { margin:0; font-weight:650 }
+    .detail-facts { display:grid; gap:8px 12px; margin:12px 0 0 }
     .detail-facts { grid-template-columns:repeat(auto-fit,minmax(115px,1fr)) }
     .detail-facts div,.detail-credits div { min-width:0 }
     .detail-facts div { border-top:1px solid var(--line); padding-top:7px }
     .detail-facts dt,.detail-credits dt { color:var(--muted); font-size:12px }
     .detail-facts dd,.detail-credits dd { margin:2px 0 0; overflow-wrap:anywhere }
-    .detail-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,34%); align-items:start; margin-top:10px; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface) }
-    .detail-body .detail-panel { border:0; border-radius:0; background:none }
-    .detail-body .detail-panel:nth-child(2) { border-left:1px solid var(--line) }
-    .detail-body .detail-series { border-top:1px solid var(--line) }
+    /* 宽屏让同系列紧接简介，手机则按简介、资料、同系列单列阅读。 */
+    .detail-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,34%); grid-template-rows:auto 1fr; align-items:start; gap:11px; margin-top:11px }
+    .detail-summary.no-credits { grid-column:1/-1 }
     .detail-panel { min-width:0; border-radius:var(--radius-panel); padding:14px 16px; overflow-wrap:anywhere }
     .detail-panel h2 { font:700 16px/1.4 var(--sans); margin-bottom:6px }
-    .detail-panel p { color:var(--muted); line-height:1.7 }
-    .detail-credits { grid-template-columns:1fr 1fr; margin:0 }
-    .detail-tags { margin-top:13px; border-top:1px solid var(--line); padding-top:11px }
-    .detail-series { grid-column:1/-1 }
-    .series-items { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0 12px; list-style:none; padding:0; margin:7px 0 0 }
-    .series-link { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; border-top:1px solid var(--line); padding:8px 2px }
-    .series-link small { color:var(--muted) }
+    .detail-panel p { color:var(--muted); line-height:1.75 }
+    .detail-credits { margin:0 }
+    .detail-credits div { display:grid; grid-template-columns:minmax(64px,32%) minmax(0,1fr); gap:8px; padding:4px 0 }
+    .detail-credits dd { margin:0 }
+    .detail-aside > section + section { margin-top:10px; border-top:1px solid var(--line); padding-top:10px }
+    .detail-aside { grid-column:2; grid-row:1/span 2 }
+    .detail-series { grid-column:1 }
+    .detail-summary.no-credits ~ .detail-series { grid-column:1/-1 }
+    .series-items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; list-style:none; padding:0; margin:7px 0 0 }
+    .series-link { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:8px; min-height:62px; border-top:1px solid var(--line); padding:6px 3px }
+    .series-link:hover { background:var(--hover) }
+    .series-link strong,.series-link small { display:block }
+    .series-link small { color:var(--muted); font-size:12px }
+    .series-link .cover-empty { font-size:0 }
+    .series-link .cover-empty::after { content:"—"; font-size:13px }
+    .series-arrow { color:var(--lilac); font-size:18px }
+    /* 异常和加载复用圆角面板，返回入口始终在同一位置。 */
+    .detail-state { display:grid; justify-items:start; gap:9px; min-height:155px; align-content:center; padding:20px }
+    .detail-state h1 { font-size:clamp(22px,3vw,28px) }
+    .detail-meter { width:96px; height:7px; accent-color:var(--accent-line) }
     .personal-actions,.modal-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
     .personal-actions { margin-top:16px }
     .personal-actions button { display:inline-flex; align-items:center; gap:6px; min-height:39px }
@@ -244,8 +261,8 @@
       .mobile-filters { display:flex; border:0; min-height:40px; background:none }
       .mobile-filters[aria-expanded=false] + .filter-body { display:none }
       .filter-body { padding:8px }
-      .detail-body { grid-template-columns:minmax(0,1fr) }
-      .detail-body .detail-panel:nth-child(2) { border-left:0; border-top:1px solid var(--line) }
+      .detail-body { grid-template-columns:minmax(0,1fr); grid-template-rows:none }
+      .detail-aside { grid-column:1; grid-row:auto }
       .sidebar :is(.option,.calendar-nav button) { min-height:36px }
     }
     @media (max-width:450px) {
@@ -519,11 +536,11 @@
     // 仅为代表性条目补充详情，未填写的资料不推断。
     const detailSamples = {
       'anime/1': { summary:'每天傍晚，云下邮局会收到几封没有地址的信。新来的投递员跟着一只抱星兔穿过云海，在看不见的街巷里寻找那些等待回信的人。', count:['集数','12 集'], role:'导演' },
-      'anime/2': { summary:'一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。', count:['集数','1 集'], role:'导演' },
+      'anime/2': { summary:'一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。', count:['集数','1 集'], role:'导演', companyRole:'动画制作' },
       'anime/14': { noCover:true },
       'book/1': { summary:'北岸的灯塔停止闪烁后，巡夜人开始在航海日志里记录不属于这一片海的潮汐。小说沿着她的笔记，拼起失踪船只留下的线索。', count:['卷数','2 卷'], role:'作者' },
       'book/2': { summary:'以一位年轻制图师的视角，描绘灯塔熄灭后北岸的日常与海上谜团。', count:['章节数','8 话'], role:'漫画作者' },
-      'book/11': { noCover:true }
+      'book/11': { noCover:true, people:[], companies:[] }
     };
     const facets = ['type','adaptation','status','year'];
     const keys = ['q',...facets,'sort','page'];
@@ -541,6 +558,7 @@
     let shownView;
     let decade;
     let activeDetail;
+    let detailTimer;
     let activeMine;
     let returningToRecords;
     let pendingAction;
@@ -640,7 +658,8 @@
       actions.querySelector('strong').textContent = Number.isInteger(rating) ? rating + ' 分' : '未评分';
     }
 
-    function drawDetail(type,id) {
+    // 仅通过详情地址的 preview 参数模拟异常，不改变正常目录或发送请求。
+    function drawDetail(type,id,preview = '') {
       const view = views[type];
       const row = rows[type].find(item => String(item.id) === id);
       const sample = detailSamples[type + '/' + id] || {};
@@ -652,32 +671,66 @@
       const screen = $('detail-view');
       markCategory(type,true);
       document.title = (row ? row.name + '（' + row.type + '）' : '未找到作品') + ' · ACGBox';
-      if (!row) {
-        screen.innerHTML = back + '<section class="detail-panel glass"><h1 id="detail-title" tabindex="-1">未找到作品</h1><p>这条作品不在当前演示资料中，可返回目录继续浏览。</p></section>';
+      if (!row || ['loading','error','unavailable'].includes(preview)) {
+        const states = {
+          loading:['正在加载作品','正在读取作品资料和关联内容。','<progress class="detail-meter" aria-label="正在加载作品"></progress>'],
+          error:['暂时无法加载','请重试，或返回目录继续浏览。','<button class="primary" type="button" id="detail-retry">重新加载</button>'],
+          unavailable:['作品暂不可访问','该作品目前不对外展示，可返回目录继续浏览。',''],
+          missing:['未找到作品','这部作品不在公开目录中，请检查链接或返回目录。','']
+        };
+        const [title,message,action] = states[row ? preview : 'missing'];
+        document.title = title + ' · ACGBox';
+        screen.innerHTML = back + `<section class="detail-panel detail-state glass"><h1 id="detail-title" tabindex="-1">${title}</h1><p role="status">${message}</p>${action}</section>`;
       } else {
-        const facts = [[view.type,row.type],[view.date,row.date ? `<time datetime="${row.date}">${row.date}</time>` : '日期未知'],[view.status,row.status],[view.adaptation,row.adaptation]];
+        const date = row.date ? `<time datetime="${row.date}">${row.date}</time>` : '日期未知';
+        const facts = [[view.type,row.type],[view.adaptation,row.adaptation]];
         if (sample.count) facts.push(sample.count);
         const pairs = values => values.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        const people = sample.people ?? (row.person ? [[sample.role || '职责未注明',row.person]] : []);
+        const companies = sample.companies ?? (row.company ? [[sample.companyRole || (type === 'book' ? '出版机构' : '角色未注明'),row.company]] : []);
+        const creditSection = (label,values) => values.length ? `<section><h2>${label}</h2><dl class="detail-credits">${pairs(values)}</dl></section>` : '';
+        const tags = row.tags.length ? `<section><h2>标签</h2><div class="row-tags">${row.tags.map(tag => '<span>' + tag + '</span>').join('')}</div></section>` : '';
+        const credits = creditSection('人物与职责',people) + creditSection('公司与角色',companies) + tags;
         const relatedTypes = [type === 'anime' ? 'book' : 'anime',type];
+        // 同系列只表示系列归属，不推断原作或改编关系。
         const related = row.series ? relatedTypes.flatMap(kind =>
           rows[kind].filter(item => item.series === row.series && (kind !== type || item.id !== row.id)).map(item =>
-            `<li><a class="series-link" href="#${kind}/${item.id}" data-detail-link>${item.name}<small>${views[kind].kind} · ${item.type}</small></a></li>`)) : [];
+            `<li><a class="series-link" href="#${kind}/${item.id}" data-detail-link>
+              <span aria-hidden="true">${coverFor(kind,item)}</span>
+              <span><strong>${item.name}</strong><small>${views[kind].kind} · ${item.type}${item.date ? ' · ' + item.year : ''}</small></span>
+              <span class="series-arrow" aria-hidden="true">›</span>
+            </a></li>`)) : [];
         screen.innerHTML = back + `<article aria-labelledby="detail-title">
           <header class="detail-hero glass">
             ${coverFor(type,row)}
-            <div class="detail-heading"><span class="detail-kind">${view.kind} · ${row.type}</span><h1 id="detail-title" tabindex="-1">${row.name}</h1><p class="alias" lang="en">${row.alias}</p><dl class="detail-facts">${pairs(facts)}</dl>${detailActions(type + '/' + id)}</div>
+            <div class="detail-heading"><span class="detail-kind">${view.kind} · ${row.type}</span><h1 id="detail-title" tabindex="-1">${row.name}</h1>
+              ${row.alias ? `<p class="alias" lang="en">${row.alias}</p>` : ''}
+              <dl class="detail-key">${pairs([[view.date,date],[view.status,row.status]])}</dl>
+              <dl class="detail-facts">${pairs(facts)}</dl>${detailActions(type + '/' + id)}
+            </div>
           </header>
           <div class="detail-body">
-            <section class="detail-panel glass"><h2>作品简介</h2><p>${sample.summary || '暂无简介。'}</p></section>
-            <section class="detail-panel glass"><h2>主创与公司</h2><dl class="detail-credits">${pairs([[sample.role || '主创',row.person],[type === 'anime' ? '制作公司' : '出版机构',row.company]])}</dl>
-              <div class="detail-tags"><h2>标签</h2><div class="row-tags">${row.tags.map(tag => '<span>' + tag + '</span>').join('')}</div></div>
-            </section>
-            <section class="detail-panel detail-series glass"><h2>同系列作品</h2>${row.series ? '<p>' + row.series + '</p>' : ''}${related.length ? '<ul class="series-items">' + related.join('') + '</ul>' : '<p>暂无同系列作品。</p>'}</section>
+            <section class="detail-panel detail-summary glass${credits ? '' : ' no-credits'}"><h2>作品简介</h2><p>${sample.summary || '暂无简介。'}</p></section>
+            ${credits ? '<div class="detail-panel detail-aside glass">' + credits + '</div>' : ''}
+            ${row.series ? `<section class="detail-panel detail-series glass"><h2>同系列作品</h2><p>所属系列：${row.series}</p>${related.length ? '<ul class="series-items">' + related.join('') + '</ul>' : '<p>暂无其他公开作品。</p>'}</section>` : ''}
           </div>
         </article>`;
       }
       $('detail-back').href = records ? records.hash : origin;
       syncDetailActions();
+    }
+
+    // 重试先显示加载反馈，再打开同一条本地演示资料；切换页面时取消等待。
+    function showDetail(type,id,preview) {
+      drawDetail(type,id,preview);
+      $('detail-title').focus({preventScroll:true});
+      if (preview === 'loading' && $('detail-view').querySelector('progress')) {
+        detailTimer = setTimeout(() => {
+          const focused = document.activeElement === $('detail-title');
+          drawDetail(type,id);
+          if (focused) $('detail-title').focus({preventScroll:true});
+        },1200);
+      }
     }
 
     function workFor(key) {
@@ -842,7 +895,8 @@
     }
 
     function restore() {
-      const detail = location.hash.match(/^#(anime|book)\/([^/?#]+)(?:\?.*)?$/);
+      clearTimeout(detailTimer);
+      const detail = location.hash.match(/^#(anime|book)\/([^/?#]+)(?:\?(.*))?$/);
       const wasDetail = activeDetail;
       activeDetail = Boolean(detail);
       for (const id of ['login-dialog','rating-dialog','records-panel']) if ($(id).open) $(id).close();
@@ -850,8 +904,8 @@
       $('detail-view').hidden = !activeDetail;
       $('catalog-view').hidden = activeDetail;
       if (detail) {
-        drawDetail(detail[1],detail[2]);
-        $('detail-title').focus({preventScroll:true});
+        const preview = new URLSearchParams(detail[3]).get('preview');
+        showDetail(detail[1],detail[2],preview);
         window.scrollTo(0,0);
         return;
       }
@@ -974,6 +1028,14 @@
       }
     });
     document.addEventListener('click', event => {
+      // 重试移除预览参数，但不插入历史条目或丢失原目录条件。
+      if (event.target.closest('#detail-retry')) {
+        const path = location.hash.split('?')[0];
+        history.replaceState(history.state,'',path);
+        const [type,id] = path.slice(1).split('/');
+        showDetail(type,id,'loading');
+        return;
+      }
       const button = event.target.closest('[data-personal]');
       if (button) {
         const type = button.dataset.personal;
