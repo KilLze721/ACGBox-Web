@@ -275,6 +275,7 @@ function workStatus(status: number) {
             :disabled="page.pageNum >= page.pages || changingPage"
             @click="goToPage(page.pageNum + 1)"
           >›</button>
+          <!-- 单个页码输入框使用表单的原生回车提交。 -->
           <form class="catalog-page-jump" @submit.prevent="submitPageJump">
             <label class="catalog-page-jump-label">
               跳至
@@ -283,8 +284,10 @@ function workStatus(status: number) {
                 class="catalog-page-input"
                 type="text"
                 inputmode="numeric"
+                enterkeyhint="go"
                 autocomplete="off"
                 aria-label="跳转页码"
+                title="输入页码后按回车"
                 :aria-invalid="pageJumpError ? 'true' : undefined"
                 :aria-describedby="pageJumpError ? 'catalog-page-jump-error' : undefined"
                 :disabled="changingPage"
@@ -292,7 +295,6 @@ function workStatus(status: number) {
               >
               页
             </label>
-            <button class="catalog-quiet" type="submit" :disabled="changingPage">跳转</button>
             <p v-if="pageJumpError" id="catalog-page-jump-error" class="catalog-page-jump-error" role="alert">
               {{ pageJumpError }}
             </p>

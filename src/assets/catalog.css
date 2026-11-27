@@ -146,6 +146,11 @@
   font: 700 16px/1.3 var(--sans);
 }
 
+/* 翻页后将焦点交给目录标题，标题沿用原有装饰，分页控件仍显示焦点轮廓。 */
+#catalog-results-title:focus {
+  outline: none;
+}
+
 .catalog-section-title::before {
   flex: none;
   width: 3px;
@@ -422,7 +427,7 @@
 }
 
 .catalog-page-input {
-  width: 56px;
+  width: 42px;
   min-height: 36px;
   padding: 3px 5px;
   color: var(--ink);
@@ -430,7 +435,14 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   font: inherit;
+  font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+/* 焦点轮廓贴合输入框边缘，避免与普通边框形成两圈。 */
+.catalog-page-input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .catalog-page-input[aria-invalid='true'] {
