@@ -149,8 +149,14 @@
     .detail-nav span { color:var(--muted); font-size:12px; border-left:1px solid var(--line); padding-left:10px }
     /* 右栏跨过主栏的两行，多出的高度留在弹性下行，不推迟概要或同系列的起点。 */
     .detail-layout { display:grid; grid-template:"hero rail" auto "followup rail" minmax(0,1fr) / minmax(0,1fr) minmax(278px,28%); column-gap:28px; align-items:start }
-    .detail-hero { grid-area:hero; display:grid; grid-template:"cover heading" auto "cover summary" 1fr / clamp(142px,16vw,190px) minmax(0,1fr); gap:16px 22px; align-items:start }
-    .detail-hero > .cover { grid-area:cover; border-radius:14px }
+    .detail-hero { grid-area:hero; display:grid; grid-template:"poster heading" auto "poster summary" 1fr / clamp(142px,16vw,190px) minmax(0,1fr); gap:16px 22px; align-items:start }
+    .detail-poster { grid-area:poster; min-width:0 }
+    .detail-poster > .cover { grid-area:cover; border-radius:14px }
+    /* 封面下是轻分隔的档案字段，和标题旁的日期、状态不重复。 */
+    .detail-poster-facts { grid-area:poster-facts; margin:9px 0 0 }
+    .detail-poster-facts > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:baseline; gap:6px; padding:6px 2px; border-top:1px solid var(--line) }
+    .detail-poster-facts > div:first-child { border-top:0 }
+    .detail-poster-facts dd { margin:0; text-align:right }
     #detail-view { font-size:13px }
     .detail-heading h1 { font-size:26px }
     .detail-heading { grid-area:heading; min-width:0; overflow-wrap:anywhere }
@@ -173,7 +179,14 @@
     .detail-panel h2 { font:650 16px/1.4 var(--sans); margin-bottom:8px }
     .detail-panel p { color:var(--muted); line-height:1.8 }
     .detail-summary { grid-area:summary; padding:0 }
-    .detail-summary p { max-width:44em; color:var(--ink); font-size:14px }
+    /* 折叠只限制可见正文的高度，展开后段落和阅读位置均保留。 */
+    .detail-summary-copy { --summary-lines:4; max-width:44em; font-size:14px; line-height:1.8 }
+    .detail-summary-copy:not(.is-expanded) { max-height:calc(var(--summary-lines) * 1.8em); overflow:hidden }
+    .detail-summary-copy p { color:var(--ink) }
+    .detail-summary-copy p + p { margin-top:1.8em }
+    .detail-summary-toggle { display:inline-flex; align-items:center; gap:5px; min-height:32px; margin:4px 0 0 -6px; padding-inline:6px; border-radius:7px }
+    .detail-summary-toggle .ui-icon { width:14px; height:14px }
+    .detail-summary-toggle[aria-expanded=true] .ui-icon { transform:rotate(180deg) }
     .detail-rail { grid-area:rail; min-width:0 }
     .detail-credits { margin:0 }
     .detail-credits div { display:grid; grid-template-columns:minmax(64px,32%) minmax(0,1fr); gap:8px; padding:4px 0 }
@@ -295,7 +308,12 @@
     @media (max-width:850px) {
       /* 单列按文档顺序阅读，简介跨过封面，不把中文正文挤进窄栏。 */
       .detail-layout { display:block }
-      .detail-hero { grid-template:"cover heading" auto "summary summary" auto / 150px minmax(0,1fr); gap:14px 16px }
+      .detail-hero { grid-template:"cover heading" auto "poster-facts poster-facts" auto "summary summary" auto / 150px minmax(0,1fr); gap:14px 16px }
+      .detail-poster { display:contents }
+      .detail-poster-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(66px,1fr)); gap:6px 12px; padding:8px 0; margin:0; border-block:1px solid var(--line) }
+      .detail-poster-facts > div { display:block; padding:0; border:0 }
+      .detail-poster-facts dd { text-align:left }
+      .detail-summary-copy { --summary-lines:3 }
       .detail-rail { margin-top:18px }
       .detail-aside { padding-bottom:0 }
     }
@@ -329,7 +347,7 @@
       .work h3 { font-size:16px }
       .detail-nav { margin:9px 0 7px }
       .detail-hero { grid-template-columns:98px minmax(0,1fr); gap:14px 12px }
-      .detail-hero > .cover { border-radius:10px }
+      .detail-poster > .cover { border-radius:10px }
       .detail-heading h1 { font-size:22px }
       .detail-key { gap:7px 12px; margin-top:12px; padding:9px }
       .detail-facts dt { font-size:11px }
@@ -475,8 +493,8 @@
     // 每条资料依次为名称、别名、系列、日期、类型、状态、标签、改编类型、人物与公司。
     const entries = {
       anime: [
-        ['云下邮局','Postcards Below the Clouds','云下邮局','2026-10-04','TV','放送中','治愈/奇幻','原创','星野澄','月兔动画'],
-        ['逆潮信号','Undertow Signal','潮汐档案','2026-08-15','剧场版','已完结','科幻/冒险','漫画改','陆遥','鲸波映像'],
+        ['云下邮局','Postcards Below the Clouds','云下邮局','2026-10-04','TV','放送中','治愈/奇幻','原创','星野澄','月兔动画','日本'],
+        ['逆潮信号','Undertow Signal','潮汐档案','2026-08-15','剧场版','已完结','科幻/冒险','漫画改','陆遥','鲸波映像','中国'],
         ['玻璃街的星期五','Friday on Glass Street','玻璃街','2026-07-10','TV','已完结','日常/治愈','原创','白川栞','薄荷画室'],
         ['白纸行星','Paper Planet','纸上宇宙','2026-05-02','网络动画','已完结','科幻/奇幻','小说改','林遥','月兔动画'],
         ['风的第七页','The Seventh Page','风的笔记','2026-04-06','TV','已完结','奇幻/冒险','游戏改','青井凛','风见工作室'],
@@ -487,12 +505,12 @@
         ['月面电台','Lunar Frequency','潮汐档案','2025-07-01','TV','已完结','科幻/冒险','原创','陆遥','鲸波映像'],
         ['猫与山间列车','A Cat on the Mountain Line','南窗日记','2019-04-25','剧场版','已完结','日常/治愈','漫画改','林遥','风见工作室'],
         ['雨季采集簿','Field Notes from the Rain','风的笔记','2024-10-13','TV','已完结','奇幻/日常','原创','青井凛','风见工作室'],
-        ['云下邮局：慢递篇','Postcards: The Slow Route','云下邮局','2018-06-01','OVA','已完结','治愈','原创','星野澄','月兔动画'],
+        ['云下邮局：慢递篇','Postcards: The Slow Route','云下邮局','2018-06-01','OVA','已完结','治愈','原创','星野澄','月兔动画','日本'],
         ['沉睡灯塔','Dormant Lighthouse','潮汐档案','','TV','未放送','科幻/冒险','游戏改','水野葵','薄荷画室']
       ],
       book: [
-        ['灯塔以北','North of the Beacon','潮汐档案','2026-09-01','小说','连载中','科幻/冒险','原创','陆遥','北岸出版社'],
-        ['灯塔以北','North of the Beacon','潮汐档案','2026-08-16','漫画','连载中','冒险/奇幻','小说改','朝雾灯','风铃漫画社'],
+        ['灯塔以北','North of the Beacon','潮汐档案','2026-09-01','小说','连载中','科幻/冒险','原创','陆遥','北岸出版社','日本'],
+        ['灯塔以北','North of the Beacon','潮汐档案','2026-08-16','漫画','连载中','冒险/奇幻','小说改','朝雾灯','风铃漫画社','中国'],
         ['砂糖钟表店','The Sugar Clock Shop','玻璃街','2026-06-08','漫画','连载中','治愈/日常','原创','白川栞','风铃漫画社'],
         ['和潮汐一起回家','Going Home with the Tide','潮汐档案','2026-04-14','小说','已完结','日常/治愈','原创','南云晴','北岸出版社'],
         ['未寄出的星图','Atlas Unsent','纸上宇宙','2026-02-22','轻小说','已完结','科幻/冒险','游戏改','林遥','纸舟文库'],
@@ -572,21 +590,29 @@
         'nxI8dsbKytZZpHyzMAVjx7KOWX3PB964ZdJ1JgHNjcbWBYN5RAx6+grCN5ayLa1HaO7JrNu2f48H8a668Zord5gm5lHYckelchbRz2moQM0Tghx/CfWuvv9SXTYliBV5JeH4yFHpWFdXmrHXRlaDRxGp20lrq0scp3sW3lsYzkZ6fU4rvfC/gtINOW4jaSK4nQI8jH7gPLbR69qS20SFtVh1m4OUt1KRxn+OTqD9FBJ+uK0tX1eC2ngsZSd8kTNtEm0KAO6jk/jgfWidRuKb2S1MeS0ml30LFzrGm6A32O1R3kVNxK4JP1Y/wBKr2eoySWf2u/ld/M+cIzABADwB25/pXNS30Wr39q2RDG7NGZGP8IIOf58U/xHqnl3a2tqQGfAjA/gHQfjjFcvPJO7+78y1GK/zFfVLi+vpb4SeWVXcioxGEBIJ55J4/WiqMch1LVPtFwd8doAC2MbyOADj1PNFclaVpHRSi5LU87iP+kn2FaVlbR3qyQyg44YMpww68fSiivpWeWtizoVjD/bn2cqWQxu+ehyqkjp7ise7+Yk9CoGCOvUUUUl8T+QP4UT2CKJmcqGKI0nzc5IHGe+KktbiS5DSynL7+TRRUS6lx6F5G2Q7wAWwTk1l2H72WSVzlmcgn8KKKuHUmp0NTTLWO61yGOTO1kfOD6AkV654c0u1gsTIsYPl7UVW5AGP58miiufEdC6ekZM3ba1t4GLRwRq0hLM23kmuD8VeLtX0/VWtre7IiI6FAf6UUVlT1FFXvcyP+Ei1aPS/P8A7QuHfzwg3tuAGM0xtTlv5rdLtIpvMAyxTa3PuMUUVo0rm1PY6q+Lw2dykUjJ9lgBiIxkE45578155JLJNNBJLI7yGKQF2bLH6miipitP67BUOh0NwNORtiFoVk2MRyOh/maj8OadFrGvQpdFyAjP8rYJNFFcC/iz9f8AMp/BE9BsNLstOgWW2tYlaUhjkZAPtRRRXS9NjHfc/9k='
       ]
     };
+    // 地区在同一条作品数据中定义，目录筛选和详情共用，不为缺失数据补猜测值。
     const rows = Object.fromEntries(Object.entries(entries).map(([view, items]) => [view, items.map(
-      ([name, alias, series, date, type, status, tags, adaptation, person, company], i) =>
-        ({ id: i + 1, name, alias, series, date, year: date.slice(0,4) || '未知', type, status, adaptation, person, company, tags: tags.split('/') })
+      ([name, alias, series, date, type, status, tags, adaptation, person, company, region], i) =>
+        ({ id: i + 1, name, alias, series, date, year: date.slice(0,4) || '未知', type, status, adaptation, person, company, region, tags: tags.split('/') })
     )]));
     const views = {
-      anime: { title:'动画查询', kind:'动画', date:'放送日期', year:'放送年份', type:'放送类型', status:'放送状态', adaptation:'改编类型' },
-      book: { title:'书籍查询', kind:'书籍', date:'首次发表日期', year:'首次发表年份', type:'书籍类型', status:'连载状态', adaptation:'改编类型' }
+      anime: { title:'动画查询', kind:'动画', date:'放送日期', year:'放送年份', type:'放送类型', status:'放送状态', adaptation:'改编类型', region:'地区' },
+      book: { title:'书籍查询', kind:'书籍', date:'首次发表日期', year:'首次发表年份', type:'书籍类型', status:'连载状态', adaptation:'改编类型', region:'地区' }
     };
     // 仅为代表性条目补充详情，未填写的资料不推断。
     const detailSamples = {
-      'anime/1': { summary:'每天傍晚，云下邮局会收到几封没有地址的信。新来的投递员跟着一只抱星兔穿过云海，在看不见的街巷里寻找那些等待回信的人。', count:['集数','12 集'], regionName:'日本', role:'导演' },
-      'anime/2': { summary:'一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。', count:['集数','1 集'], role:'导演', companyRole:'动画制作' },
+      'anime/1': { summary:'每天傍晚，云下邮局会收到几封没有地址的信。新来的投递员跟着一只抱星兔穿过云海，在看不见的街巷里寻找那些等待回信的人。', count:['集数','12 集'], role:'导演' },
+      'anime/2': {
+        summary:`海边电台的最后一个夜班，工程师顾宁接到一段从未在值班簿上登记过的求救信号。信号断断续续，传来的坐标却指向一艘二十年前就消失在退潮线外的渡船。更奇怪的是，录音里的钟声和她站内那口刚刚敲过的钟完全一致，播报人还念出了明天才会生效的潮汐预告。她把录音切成十二段，试图找出信号里反复出现的同一处杂音。
+
+沿着一张被反复折叠的旧海图，顾宁找到已经停用的灯塔和守塔人的女儿。两人把回波的时间差标到海图上，发现每一组信号都对应港口里一件曾被忽略的小事：没寄出的信、迟到的轮渡，还有一份从来没有签收的失踪名单。
+
+风暴将在下一次涨潮时越过防波堤。顾宁可以按规程关停电台，也可以用剩下的发射时间回拨那通求救电话。她必须在港口熄灯前决定，这次要把消息送给海上的谁。`,
+        count:['集数','1 集'], role:'导演', companyRole:'动画制作'
+      },
       'anime/14': { noCover:true },
       'book/1': { summary:'北岸的灯塔停止闪烁后，巡夜人开始在航海日志里记录不属于这一片海的潮汐。小说沿着她的笔记，拼起失踪船只留下的线索。', count:['卷数','2 卷'], role:'作者' },
-      'book/2': { summary:'以一位年轻制图师的视角，描绘灯塔熄灭后北岸的日常与海上谜团。', count:['章节数','8 话'], regionName:'中国', role:'漫画作者' },
+      'book/2': { summary:'以一位年轻制图师的视角，描绘灯塔熄灭后北岸的日常与海上谜团。', count:['章节数','8 话'], role:'漫画作者' },
       'book/11': { noCover:true, people:[], companies:[] }
     };
     // 使用保留的示例域名，仿照外链字段演示排版和顺序，不指向实际作品。
@@ -606,7 +632,7 @@
       'anime/2':[0,1,2,4,8,17,29,37,23,10],
       'book/1':[0,1,1,2,3,7,12,20,13,8]
     };
-    const facets = ['type','adaptation','status','year'];
+    const facets = ['type','adaptation','status','region','year'];
     const keys = ['q',...facets,'sort','page'];
     // 公开目录统一每页展示 20 条。
     const pageSize = 20;
@@ -614,6 +640,8 @@
     const personal = { signedIn:false, favorites:{}, ratings:{}, comments:{} };
     const favoriteStates = ['在看','看过','想看','搁置','抛弃'];
     const isRating = score => Number.isInteger(score) && score >= 1 && score <= 10;
+    // 五种状态与旧版收藏都允许评分；取消收藏不会删除已有评分。
+    const canRate = key => Boolean(personal.signedIn && personal.favorites[key]);
     // 旧版收藏只有时间戳，不为这些记录推断五态中的任何一个。
     const favoriteStatus = value => favoriteStates.includes(value?.state) ? value.state : value ? '已收藏' : '未收藏';
     const favoriteTime = value => typeof value === 'number' ? value : value?.at ?? 0;
@@ -636,7 +664,7 @@
     const decadeFor = year => Math.floor(Number(year) / 10) * 10;
     const defaultDecade = view => decadeFor(Math.max(...rows[view].map(row => Number(row.year) || 0)));
     const validYear = value => /^\d{4}$/.test(value) && Number(value) >= 1900 && Number(value) < 2100;
-    const choices = (view,key) => [...new Set(rows[view].flatMap(row => key === 'tag' ? row.tags : row[key]))];
+    const choices = (view,key) => [...new Set(rows[view].flatMap(row => key === 'tag' ? row.tags : row[key]).filter(Boolean))];
 
     // 以网址片段保存当前分类、查询与多选标签，支持独立打开和浏览器前进、后退。
     function readHash() {
@@ -717,12 +745,12 @@
           <p class="personal-hint" id="favorite-legacy" hidden>旧收藏未设置状态，可选择上方任一状态。</p>
           <button type="button" class="text-btn personal-clear" data-personal="remove-favorite" hidden>取消收藏</button>
         </section>
-        <section aria-labelledby="score-heading">
+        <section id="score-section" aria-labelledby="score-heading" hidden>
           <div class="personal-heading"><h2 id="score-heading">我的评分</h2><p id="score-current" role="status"></p></div>
           <fieldset class="score-field" aria-label="我的评分，1 至 10 分"><div class="score-options">${stars}</div></fieldset>
           <button type="button" class="text-btn personal-clear" data-personal="clear-rating" hidden>清除评分</button>
         </section>
-        <p class="personal-hint" id="personal-guest">登录后可设置收藏状态与评分。</p>
+        <p class="personal-hint" id="personal-guest">登录并收藏后可评分。</p>
         <button type="button" class="quiet personal-login" data-personal="detail-login">演示登录</button>
       </div>`;
     }
@@ -742,10 +770,12 @@
         button.setAttribute('aria-pressed',String(button.dataset.favoriteState === status));
       }
       actions.querySelector('[data-personal=remove-favorite]').hidden = !favorite;
-      const score = signedIn && personal.ratings[key]?.score;
+      const allowed = canRate(key);
+      $('score-section').hidden = !allowed;
+      const score = allowed && personal.ratings[key]?.score;
       const valid = isRating(score);
       $('score-current').textContent = message || (valid ? score + ' 分' : '未评分');
-      actions.querySelector('fieldset').disabled = !signedIn;
+      actions.querySelector('fieldset').disabled = !allowed;
       for (const radio of actions.querySelectorAll('input[name=score]')) {
         radio.checked = valid && Number(radio.value) === score;
         radio.closest('label').classList.toggle('is-filled',valid && Number(radio.value) <= score);
@@ -869,6 +899,15 @@
       manual.select();
     }
 
+    // 用当前字高和断点行数判断真实溢出，短简介不留下冗余按钮。
+    function syncSummaryToggle() {
+      const body = $('detail-summary-copy');
+      if (!activeDetail || !body) return;
+      const style = getComputedStyle(body);
+      const limit = parseFloat(style.lineHeight) * Number(style.getPropertyValue('--summary-lines'));
+      $('detail-summary-toggle').hidden = body.scrollHeight <= Math.ceil(limit);
+    }
+
     // 仅通过详情地址的 preview 参数模拟异常，不改变正常目录或发送请求。
     function drawDetail(type,id,preview = '') {
       const view = views[type];
@@ -894,11 +933,13 @@
         screen.innerHTML = back + `<section class="detail-panel detail-state glass"><h1 id="detail-title" tabindex="-1">${title}</h1><p role="status">${message}</p>${action}</section>`;
       } else {
         const date = row.date ? `<time datetime="${row.date}">${row.date}</time>` : '日期未知';
-        // 类型只在资料组展示一次，标题上方只区分动画与书籍。
-        const facts = [[view.date,date],[view.status,row.status],[view.type,row.type],[view.adaptation,row.adaptation]];
-        if (sample.regionName) facts.push(['地区',sample.regionName]);
-        if (sample.count) facts.push(sample.count);
+        // 日期和状态留在标题旁，分类、地区与集数等只在封面资料组显示。
+        const facts = [[view.date,date],[view.status,row.status]];
+        const posterFacts = [[view.type,row.type],[view.adaptation,row.adaptation]];
+        if (row.region) posterFacts.push([view.region,row.region]);
+        if (sample.count) posterFacts.push(sample.count);
         const pairs = values => values.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        const synopsis = (sample.summary?.trim() || '暂无简介。').split(/\n\s*\n/).map(paragraph => `<p>${paragraph}</p>`).join('');
         const people = sample.people ?? (row.person ? [[sample.role || '职责未注明',row.person]] : []);
         const companies = sample.companies ?? (row.company ? [[sample.companyRole || (type === 'book' ? '出版机构' : '角色未注明'),row.company]] : []);
         const creditSection = (label,values) => values.length ? `<section><h2>${label}</h2><dl class="detail-credits">${pairs(values)}</dl></section>` : '';
@@ -919,7 +960,6 @@
         // 概要、互动与资料、后续阅读按窄屏顺序书写，桌面再放入各自的列。
         screen.innerHTML = back + `<article class="detail-layout" aria-labelledby="detail-title">
           <header class="detail-hero">
-            ${coverFor(type,row)}
             <div class="detail-heading">
               <div class="detail-heading-top"><span class="detail-kind">${view.kind}</span><button class="detail-copy" data-copy-work="${type}/${row.id}" type="button">${uiIcon('copy')}复制链接</button></div>
               <h1 id="detail-title" tabindex="-1">${row.name}</h1>
@@ -928,7 +968,15 @@
               <textarea id="detail-copy-address" class="detail-copy-address" aria-label="作品直达地址" aria-describedby="detail-copy-status" rows="3" readonly hidden></textarea>
               <dl class="detail-key detail-facts">${pairs(facts)}</dl>
             </div>
-            <section class="detail-panel detail-summary"><h2>作品简介</h2><p>${sample.summary || '暂无简介。'}</p></section>
+            <div class="detail-poster">
+              ${coverFor(type,row)}
+              <dl class="detail-facts detail-poster-facts" aria-label="作品分类资料">${pairs(posterFacts)}</dl>
+            </div>
+            <section class="detail-panel detail-summary">
+              <h2>作品简介</h2>
+              <div class="detail-summary-copy" id="detail-summary-copy">${synopsis}</div>
+              <button class="text-btn detail-summary-toggle" id="detail-summary-toggle" type="button" aria-controls="detail-summary-copy" aria-expanded="false" hidden><span>展开简介</span>${uiIcon('chevron-down')}</button>
+            </section>
           </header>
           <aside class="detail-rail" aria-label="收藏、评分与关联资料">
             <section class="detail-engagement" aria-label="收藏与评分">
@@ -944,6 +992,7 @@
         </article>`;
         if (externalLinks) screen.querySelector('.detail-aside').append(externalLinks);
         drawComments(type + '/' + id);
+        syncSummaryToggle();
       }
       $('detail-back').href = records ? records.hash : origin;
       syncDetailActions();
@@ -980,13 +1029,14 @@
           if (!work || (ratings && !isRating(value.score))) return '';
           const {kind,row} = work;
           const record = ratings ? value.score + ' 分' : favoriteStatus(value);
+          const editRating = canRate(key);
           const action = ratings
-            ? `<a class="quiet mine-edit" href="#${kind}/${row.id}" data-detail-link aria-label="修改《${row.name}》（${row.type}）的评分">去修改</a>`
+            ? `<a class="quiet mine-edit" href="#${kind}/${row.id}" data-detail-link aria-label="${editRating ? '去修改评分' : '查看详情'}：《${row.name}》（${row.type}）">${editRating ? '去修改' : '查看详情'}</a>`
             : `<button type="button" class="quiet" data-personal="remove-favorite" data-work-key="${kind}/${row.id}">取消收藏</button>`;
           return `<article class="mine-item"><a class="work-cover" href="#${kind}/${row.id}" data-detail-link aria-label="查看《${row.name}》（${row.type}）详情">${coverFor(kind,row)}</a>
             <div><h3><a class="work-title" href="#${kind}/${row.id}" data-detail-link>${row.name}</a></h3><p>${views[kind].kind}${itemSeparator}${row.type}${itemSeparator}<span class="mine-score">${record}</span></p></div>${action}</article>`;
         }).filter(Boolean).join('');
-      $('mine-view').innerHTML = records || `<div class="empty"><h3>暂无${ratings ? '评分' : '收藏'}</h3><p>${ratings ? '到作品详情给喜欢的作品打个分。' : '到作品详情收藏想留在书架上的作品。'}</p></div>`;
+      $('mine-view').innerHTML = records || `<div class="empty"><h3>暂无${ratings ? '评分' : '收藏'}</h3><p>${ratings ? '在作品详情收藏后即可打分。' : '到作品详情收藏想留在书架上的作品。'}</p></div>`;
     }
 
     function openRecords(section) {
@@ -1032,7 +1082,7 @@
     function showLogin(action) {
       pendingAction = action;
       $('login-context').textContent = action.type === 'comment-login' ? '演示登录后可以在这部作品下写评论。'
-        : action.type === 'detail-login' ? '演示登录后可以设置这部作品的收藏状态和评分。' : '演示登录后可通过头像查看收藏和评分记录。';
+        : action.type === 'detail-login' ? '演示登录后可以收藏这部作品，收藏后即可打分。' : '演示登录后可通过头像查看收藏和评分记录。';
       $('login-dialog').showModal();
     }
 
@@ -1042,7 +1092,7 @@
 
     function drawFacets(view) {
       const group = (key,body) => `<section class="facet" aria-labelledby="label-${key}"><h3 id="label-${key}">${view[key] || '标签'}</h3>${body}</section>`;
-      const singles = facets.slice(0,3).map(key => group(key, '<div class="options">' +
+      const singles = facets.filter(key => key !== 'year').map(key => group(key, '<div class="options">' +
         ['',...choices(state.view,key)].map(value => option(key,value,value || '全部',state[key] === value)).join('') + '</div>'));
       // 年份在当前年代内从小到大排列。
       const years = Array.from({length:10},(_,i) => String(decade + i));
@@ -1105,7 +1155,7 @@
 
     function clear() {
       decade = defaultDecade(state.view);
-      commit({view:state.view, q:'', year:'', type:'', adaptation:'', status:'', tags:[], sort:'new', page:1});
+      commit({view:state.view, q:'', year:'', type:'', adaptation:'', status:'', region:'', tags:[], sort:'new', page:1});
       $('keyword').focus();
     }
 
@@ -1255,6 +1305,7 @@
       if (button) {
         const type = button.dataset.personal;
         const key = button.closest('[data-work-key]')?.dataset.workKey;
+        if (type === 'clear-rating' && !canRate(key)) return;
         if (!personal.signedIn) showLogin({type});
         else if (type === 'favorite') saveFavorite(key,button.dataset.favoriteState);
         else if (type === 'remove-favorite') {
@@ -1304,14 +1355,23 @@
     $('detail-view').addEventListener('click', event => {
       const copy = event.target.closest('[data-copy-work]');
       if (copy) copyWorkLink(copy);
+      const toggle = event.target.closest('#detail-summary-toggle');
+      if (toggle) {
+        const expanded = $('detail-summary-copy').classList.toggle('is-expanded');
+        toggle.setAttribute('aria-expanded',String(expanded));
+        toggle.querySelector('span').textContent = expanded ? '收起简介' : '展开简介';
+        if (!expanded) toggle.scrollIntoView({block:'nearest'});
+      }
     });
-    // 选择星级即保存；写入前再次限定为 1–10 的整数。
+    window.addEventListener('resize',syncSummaryToggle);
+    // 只有已收藏作品可写入评分，且只能为 1–10 的整数。
     $('detail-view').addEventListener('change', event => {
       const radio = event.target;
-      if (!radio.matches('input[name=score]') || !radio.checked || !personal.signedIn) return;
+      if (!radio.matches('input[name=score]') || !radio.checked) return;
       const score = Number(radio.value);
       if (!isRating(score)) return;
       const key = radio.closest('[data-work-key]').dataset.workKey;
+      if (!canRate(key)) return;
       personal.ratings[key] = {score,at:Date.now()};
       savePersonal();
       syncDetailActions(`已保存 ${score} 分`);
