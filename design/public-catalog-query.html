@@ -36,6 +36,8 @@
     button { cursor:pointer }
     :focus-visible { outline:2px solid var(--focus); outline-offset:3px }
     [hidden] { display:none !important }
+    /* 操作统一用线性图标，不用文字字符模拟箭头、爱心或星号。 */
+    .ui-icon { width:16px; height:16px; flex:none; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
     .wrap { width:min(var(--content-width),calc(100% - 52px)); margin-inline:auto }
     .glass { border:1px solid var(--line); background:var(--surface) }
     /* 页头用一条分隔线统一导航，视觉强调留给当前分类。 */
@@ -84,7 +86,7 @@
     .filter-top,.result-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
     .filter-top h2 { font:700 16px/1.3 var(--sans) }
     .text-btn { border:0; padding:4px 0; background:transparent; color:var(--lilac); font-size:12px }
-    .text-btn:hover { color:var(--lilac); text-decoration:underline }
+    .text-btn:hover { background:var(--hover) }
     .facet { border-top:1px solid var(--line); margin-top:9px; padding-top:8px }
     .facet h3 { font-size:13px; margin-bottom:4px; font-weight:650 }
     .options,.sort,.applied { display:flex; flex-wrap:wrap; gap:5px; align-items:center }
@@ -114,16 +116,18 @@
     .work h3 { font:700 17px/1.35 var(--sans); overflow-wrap:anywhere }
     .alias,.credits { margin-top:2px; color:var(--muted); font-size:12px; overflow-wrap:anywhere }
     .meta,.row-tags { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; color:var(--muted); margin-top:5px; font-size:12px }
-    .meta .dot::before { content:"·"; margin-right:8px }
     .status { white-space:nowrap; color:var(--muted) }
     .status.ongoing { color:var(--lilac) }
-    .status::before { content:"·"; margin-right:7px; color:var(--muted) }
+    .dot::before,.status::before,.item-separator { content:""; display:inline-block; width:3px; height:3px; border-radius:50%; background:currentColor; vertical-align:middle; opacity:.65 }
+    .dot::before,.status::before { margin-right:8px }
+    .item-separator { margin:0 5px }
     .row-tags span { color:var(--muted) }
     .row-tags span::before { content:"#"; margin-right:2px; opacity:.75 }
     .empty { text-align:center; padding:32px 14px }
     .empty p { margin:7px 0 13px; color:var(--muted) }
     .paging { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:13px 8px }
     .page-button { min-width:37px; padding-inline:8px }
+    .page-button .ui-icon { width:13px; height:13px }
     .page-button:disabled,.calendar-nav button:disabled { cursor:default; opacity:.55 }
     /* 跳页控件与相邻分页按钮一起换行。 */
     .page-jump,.page-jump label { display:flex; align-items:center; gap:6px }
@@ -136,15 +140,15 @@
     .page-jump-error { flex-basis:100%; color:var(--lilac); font-size:12px; text-align:center }
     .foot { display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px 12px; margin-top:14px; padding:12px 0 19px; border-top:1px solid var(--line); color:var(--muted); font-size:12px }
     .work-title,.series-link { color:var(--ink) }
-    .work-title:is(:hover,:focus-visible),.series-link:is(:hover,:focus-visible) { text-decoration:underline; text-decoration-color:var(--focus); text-underline-offset:3px }
+    .work-title:hover,.series-link:hover { color:var(--lilac) }
     .work-cover { display:block; border-radius:9px }
     .cover.cover-empty { display:grid; place-items:center; padding:4px; text-align:center; color:var(--muted); font-size:12px }
     .detail-nav { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:18px 0 13px }
-    .detail-back { display:inline-flex; align-items:center; gap:6px; min-height:37px; padding:3px 4px; border:0; background:none; color:var(--lilac); font-weight:600 }
-    .detail-back:hover { text-decoration:underline; text-underline-offset:3px }
+    .detail-back { display:inline-flex; align-items:center; gap:6px; min-height:37px; padding:3px 6px; border:0; border-radius:8px; background:none; color:var(--lilac); font-weight:600 }
+    .detail-back:hover { background:var(--hover) }
     .detail-nav span { color:var(--muted); font-size:12px; border-left:1px solid var(--line); padding-left:10px }
-    /* 首屏优先呈现日期和状态；窄屏用同一组字段换行。 */
-    .detail-hero { display:grid; grid-template-columns:190px minmax(0,1fr); gap:clamp(18px,4vw,42px); align-items:center; padding-bottom:24px; border-bottom:1px solid var(--line) }
+    /* 首屏让标题与操作栏顶对齐，手机把操作栏放到基本资料之后。 */
+    .detail-hero { display:grid; grid-template-columns:190px minmax(0,1fr) minmax(252px,28%); gap:24px; align-items:start; padding-bottom:24px; border-bottom:1px solid var(--line) }
     .detail-hero > .cover { border-radius:14px }
     .detail-heading { overflow-wrap:anywhere }
     .detail-kind { display:inline-block; margin-bottom:5px; color:var(--muted); font-size:13px; font-weight:600 }
@@ -174,19 +178,33 @@
     .series-link strong,.series-link small { display:block }
     .series-link small { color:var(--muted); font-size:12px }
     .series-link .cover-empty { font-size:0 }
-    .series-link .cover-empty::after { content:"—"; font-size:13px }
-    .series-arrow { color:var(--lilac); font-size:18px }
+    .series-link .cover-empty::after { content:""; width:10px; height:1px; background:currentColor }
+    .series-arrow { color:var(--lilac) }
     /* 异常和加载复用圆角面板，返回入口始终在同一位置。 */
     .detail-state { display:grid; justify-items:start; gap:9px; min-height:155px; align-content:center; padding:20px }
     .detail-state h1 { font-size:clamp(22px,3vw,28px) }
     .detail-meter { width:96px; height:7px; accent-color:var(--accent-line) }
     .personal-actions,.modal-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
-    .personal-actions { margin-top:16px }
-    .personal-actions button { display:inline-flex; align-items:center; gap:6px; min-height:42px }
+    /* 个人操作和社区样例各自成组，不把个人评分混入演示汇总。 */
+    .detail-engagement { min-width:0; border:1px solid var(--line); border-radius:var(--radius-panel); padding:14px }
+    .detail-engagement h2 { font:650 15px/1.4 var(--sans) }
+    .personal-actions { display:grid; grid-template-columns:minmax(0,1fr); margin-top:10px }
+    .personal-actions button { display:flex; align-items:center; gap:7px; min-height:42px; text-align:left }
     .personal-actions [data-personal=favorite] { background:var(--selected); color:var(--ink); border-color:var(--accent-line) }
     .personal-actions [data-personal=favorite]:hover { background:var(--hover) }
-    .personal-actions strong { font-size:12px; font-weight:650 }
+    .personal-actions strong { margin-left:auto; color:var(--muted); font-size:12px; font-weight:650 }
     .personal-actions button[aria-pressed=true] { background:var(--selected); color:var(--ink); border-color:var(--accent-line) }
+    .personal-actions button[aria-pressed=true] .ui-icon { fill:currentColor; color:var(--lilac) }
+    .community-rating { margin-top:13px; padding-top:12px; border-top:1px solid var(--line) }
+    .community-heading,.community-total { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:5px 8px }
+    .community-heading small,.community-total small,.community-empty { color:var(--muted); font-size:12px }
+    .community-total { justify-content:flex-start; margin-top:4px }
+    .community-total strong { font-size:27px; font-variant-numeric:tabular-nums }
+    .community-empty { margin-top:8px }
+    .community-chart { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:3px; list-style:none; margin:6px 0 0; padding:0; font-variant-numeric:tabular-nums }
+    .community-chart li { display:grid; grid-template-rows:40px auto; justify-items:center; gap:2px; color:var(--muted); font-size:11px }
+    .community-track { display:flex; align-items:end; justify-content:center; width:100%; border-bottom:1px solid var(--line) }
+    .community-bar { width:min(100%,12px); height:var(--bar-height); border-radius:3px 3px 0 0; background:var(--accent-line) }
     .records-panel.personal-dialog { position:fixed; inset:0 0 0 auto; width:min(440px,100%); max-width:100%; height:100dvh; max-height:none; margin:0; border-radius:var(--radius-panel) 0 0 var(--radius-panel); padding:0; overscroll-behavior:contain }
     .records-head { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:13px 15px; border-bottom:1px solid var(--line); background:var(--surface) }
     .records-head p { margin:4px 0 0; font-size:12px }
@@ -206,11 +224,15 @@
     .modal-actions .primary:disabled { opacity:.55; cursor:not-allowed }
     .score-field { border:0; padding:0; margin:13px 0 0; min-width:0 }
     .score-field legend { margin-bottom:6px; color:var(--lilac); font-size:13px }
-    .score-options { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px }
+    .score-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px }
     .score-option { position:relative; display:grid; place-items:center; min-width:0; min-height:39px; padding:0; border:1px solid var(--line); border-radius:9px; cursor:pointer }
+    .score-option:not(.score-zero) { grid-template-columns:auto auto; justify-content:center; gap:3px }
+    .score-option .ui-icon { width:14px; height:14px }
+    .score-zero { grid-column:1/-1; justify-self:start; padding-inline:12px }
     .score-option input { position:absolute; width:1px; height:1px; opacity:0 }
     .score-option:focus-within { outline:2px solid var(--focus); outline-offset:2px }
     .score-option:has(:checked) { background:var(--selected); border-color:var(--accent-line); color:var(--ink); font-weight:700 }
+    .score-option:has(:checked) .ui-icon { fill:currentColor; color:var(--lilac) }
     [data-theme=night] {
       color-scheme:dark;
       --night:#1a181b; --ink:#f3edef; --muted:#c0b5ba;
@@ -228,6 +250,10 @@
         overflow-y:auto;
       }
     }
+    @media (max-width:850px) {
+      .detail-hero { grid-template-columns:150px minmax(0,1fr); gap:16px }
+      .detail-engagement { grid-column:1/-1 }
+    }
     @media (max-width:720px) {
       .wrap { width:calc(100% - 26px) }
       .masthead { grid-template-columns:auto minmax(0,1fr) auto; gap:8px }
@@ -239,6 +265,7 @@
       .sidebar { padding:6px }
       .mobile-filters { display:flex; border:0; min-height:40px; background:none }
       .mobile-filters[aria-expanded=false] + .filter-body { display:none }
+      .mobile-filters[aria-expanded=true] .ui-icon { transform:rotate(180deg) }
       .filter-body { padding:8px }
       .detail-body { grid-template-columns:minmax(0,1fr); grid-template-rows:none }
       .detail-aside { grid-column:1; grid-row:auto; border-top:1px solid var(--line); border-radius:0 }
@@ -284,6 +311,16 @@
   </style>
 </head>
 <body>
+  <!-- SVG 符号供静态按钮和动态内容共用，图标不重复朗读。 -->
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16"/></symbol>
+    <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.8 8.8c0 4-8.8 9.7-8.8 9.7S3.2 12.8 3.2 8.8a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
+  </svg>
   <header class="site-head">
     <div class="wrap masthead">
       <div class="brand"><span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9M8 5.2l8 4.5"/></svg></span>ACGBox</div>
@@ -325,7 +362,7 @@
     </div>
     <div class="directory">
       <aside class="sidebar glass" aria-label="作品筛选">
-        <button class="quiet mobile-filters" id="more" type="button" aria-controls="filter-body" aria-expanded="false"><span id="filter-summary">筛选作品</span><span aria-hidden="true">⌄</span></button>
+        <button class="quiet mobile-filters" id="more" type="button" aria-controls="filter-body" aria-expanded="false"><span id="filter-summary">筛选作品</span><svg class="ui-icon" aria-hidden="true"><use href="#icon-chevron-down"/></svg></button>
         <div class="filter-body" id="filter-body">
           <div class="filter-top"><h2>筛选作品</h2><button class="text-btn" id="clear" type="button">清空条件</button></div>
           <div id="facets"></div>
@@ -372,7 +409,7 @@
     <p id="rating-work"></p>
     <form id="rating-form">
       <fieldset class="score-field">
-        <legend id="rating-selection">选择 0–10 的整数分数</legend>
+      <legend id="rating-selection">选择 1–10 星，或单独选 0 分</legend>
         <div id="rating-options" class="score-options"></div>
       </fieldset>
       <div class="modal-actions">
@@ -384,6 +421,9 @@
   </dialog>
   <script>
     const $ = id => document.getElementById(id);
+    // 动态控件引用内联图标；可访问名称来自按钮文字或 aria-label。
+    const uiIcon = name => `<svg class="ui-icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
+    const itemSeparator = '<span class="item-separator" aria-hidden="true"></span>';
     const themeToggle = $('theme-toggle');
     function syncThemeToggle() {
       const isDay = document.documentElement.dataset.theme === 'day';
@@ -518,6 +558,12 @@
       'book/2': { summary:'以一位年轻制图师的视角，描绘灯塔熄灭后北岸的日常与海上谜团。', count:['章节数','8 话'], role:'漫画作者' },
       'book/11': { noCover:true, people:[], companies:[] }
     };
+    // 下标即整数分数（0–10）；仅这些作品提供本地社区评分样例。
+    const communitySamples = {
+      'anime/1':[1,0,0,1,2,5,11,26,44,38,20],
+      'anime/2':[1,0,1,2,4,8,17,29,37,23,10],
+      'book/1':[0,0,1,1,2,3,7,12,20,13,8]
+    };
     const facets = ['type','adaptation','status','year'];
     const keys = ['q',...facets,'sort','page'];
     // 公开目录统一每页展示 20 条。
@@ -597,7 +643,7 @@
       const date = row.date ? `<time datetime="${row.date}">${row.date}</time>` : '<span>日期未知</span>';
       const href = '#' + state.view + '/' + row.id;
       const label = `查看《${row.name}》（${row.type}）详情`;
-      return `<article class="work"><a class="work-cover" href="${href}" data-detail-link aria-label="${label}">${coverFor(state.view,row)}</a><div class="work-info"><h3><a class="work-title" href="${href}" data-detail-link aria-label="${label}">${row.name}</a></h3><p class="alias" lang="en">${row.alias}</p><div class="meta">${date}<span class="dot">${row.type}</span><span class="dot">${row.adaptation}</span><span class="status ${badge}">${row.status}</span></div><p class="credits">${row.person} · ${row.company}</p><div class="row-tags">${row.tags.map(tag => '<span>' + tag + '</span>').join('')}</div></div></article>`;
+      return `<article class="work"><a class="work-cover" href="${href}" data-detail-link aria-label="${label}">${coverFor(state.view,row)}</a><div class="work-info"><h3><a class="work-title" href="${href}" data-detail-link aria-label="${label}">${row.name}</a></h3><p class="alias" lang="en">${row.alias}</p><div class="meta">${date}<span class="dot">${row.type}</span><span class="dot">${row.adaptation}</span><span class="status ${badge}">${row.status}</span></div><p class="credits">${row.person}${itemSeparator}${row.company}</p><div class="row-tags">${row.tags.map(tag => '<span>' + tag + '</span>').join('')}</div></div></article>`;
     }
 
     function coverFor(type,row) {
@@ -615,8 +661,8 @@
 
     function detailActions(key) {
       return `<div class="personal-actions" data-work-key="${key}">
-        <button type="button" class="quiet" data-personal="favorite" aria-pressed="false"><span aria-hidden="true">♡</span><span>收藏</span></button>
-        <button type="button" class="quiet" data-personal="rating" aria-haspopup="dialog"><span aria-hidden="true">☆</span>我的评分<strong></strong></button>
+        <button type="button" class="quiet" data-personal="favorite" aria-pressed="false">${uiIcon('heart')}<span>收藏</span></button>
+        <button type="button" class="quiet" data-personal="rating" aria-haspopup="dialog">${uiIcon('star')}我的评分<strong></strong></button>
       </div>`;
     }
 
@@ -628,10 +674,28 @@
       const rating = personal.signedIn ? personal.ratings[key]?.score : undefined;
       const button = actions.querySelector('[data-personal=favorite]');
       button.setAttribute('aria-pressed',String(favorite));
-      button.firstElementChild.textContent = favorite ? '♥' : '♡';
       button.lastElementChild.textContent = favorite ? '已收藏' : '收藏';
       button.title = favorite ? '取消收藏' : '收藏此作品';
       actions.querySelector('strong').textContent = Number.isInteger(rating) ? rating + ' 分' : '未评分';
+    }
+
+    // 人数、均分与图表共享一组分档计数，个人收藏与评分不影响该样例。
+    function drawCommunityRating(key) {
+      const counts = communitySamples[key] || [];
+      const total = counts.reduce((sum,count) => sum + count,0);
+      const title = '<div class="community-heading"><h2>社区评分</h2><small>本地演示</small></div>';
+      if (!total) return '<section class="community-rating">' + title + '<p class="community-empty">暂无社区评分样例。</p></section>';
+      const average = counts.reduce((sum,count,score) => sum + count * score,0) / total;
+      const peak = Math.max(...counts);
+      const bars = counts.map((count,score) => `<li title="${score} 分：${count} 人">
+        <span class="community-track"><span class="community-bar" style="--bar-height:${count ? Math.max(5, count / peak * 100) : 0}%"></span></span>
+        <span>${score}</span>
+      </li>`).join('');
+      const distribution = counts.map((count,score) => score + ' 分 ' + count + ' 人').join('，');
+      return `<section class="community-rating">${title}
+        <div class="community-total"><strong>${average.toFixed(1)}</strong><small>/ 10</small><small>${total} 人评分</small></div>
+        <ul class="community-chart" role="img" aria-label="评分分布：${distribution}">${bars}</ul>
+      </section>`;
     }
 
     // 仅通过详情地址的 preview 参数模拟异常，不改变正常目录或发送请求。
@@ -643,7 +707,7 @@
       const originType = origin.startsWith('#book') ? 'book' : 'anime';
       const records = history.state?.recordOrigin;
       const originLabel = records ? recordLabel(records.section) : views[originType].kind + '目录';
-      const back = `<div class="detail-nav"><a class="detail-back glass" id="detail-back">← 返回${originLabel}</a><span>${view.kind}详情</span></div>`;
+      const back = `<div class="detail-nav"><a class="detail-back glass" id="detail-back">${uiIcon('arrow-left')}返回${originLabel}</a><span>${view.kind}详情</span></div>`;
       const screen = $('detail-view');
       markCategory(type,true);
       document.title = (row ? row.name + '（' + row.type + '）' : '未找到作品') + ' · ACGBox';
@@ -674,16 +738,20 @@
           rows[kind].filter(item => item.series === row.series && (kind !== type || item.id !== row.id)).map(item =>
             `<li><a class="series-link" href="#${kind}/${item.id}" data-detail-link>
               <span aria-hidden="true">${coverFor(kind,item)}</span>
-              <span><strong>${item.name}</strong><small>${views[kind].kind} · ${item.type}${item.date ? ' · ' + item.year : ''}</small></span>
-              <span class="series-arrow" aria-hidden="true">›</span>
+              <span><strong>${item.name}</strong><small>${views[kind].kind}${itemSeparator}${item.type}${item.date ? itemSeparator + item.year : ''}</small></span>
+              <span class="series-arrow" aria-hidden="true">${uiIcon('chevron-right')}</span>
             </a></li>`)) : [];
         screen.innerHTML = back + `<article aria-labelledby="detail-title">
           <header class="detail-hero">
             ${coverFor(type,row)}
             <div class="detail-heading"><span class="detail-kind">${view.kind}</span><h1 id="detail-title" tabindex="-1">${row.name}</h1>
               ${row.alias ? `<p class="alias" lang="en">${row.alias}</p>` : ''}
-              <dl class="detail-key detail-facts">${pairs(facts)}</dl>${detailActions(type + '/' + id)}
+              <dl class="detail-key detail-facts">${pairs(facts)}</dl>
             </div>
+            <aside class="detail-engagement" aria-label="收藏与评分">
+              <section><h2>个人记录</h2>${detailActions(type + '/' + id)}</section>
+              ${drawCommunityRating(type + '/' + id)}
+            </aside>
           </header>
           <div class="detail-body">
             <section class="detail-panel detail-summary${credits ? '' : ' no-credits'}"><h2>作品简介</h2><p>${sample.summary || '暂无简介。'}</p></section>
@@ -730,7 +798,7 @@
             ? `<a class="quiet mine-edit" href="#${kind}/${row.id}" data-detail-link aria-label="修改《${row.name}》（${row.type}）的评分">去修改</a>`
             : `<button type="button" class="quiet" data-personal="remove-favorite" data-work-key="${kind}/${row.id}">取消收藏</button>`;
           return `<article class="mine-item"><a class="work-cover" href="#${kind}/${row.id}" data-detail-link aria-label="查看《${row.name}》（${row.type}）详情">${coverFor(kind,row)}</a>
-            <div><h3><a class="work-title" href="#${kind}/${row.id}" data-detail-link>${row.name}</a></h3><p>${views[kind].kind} · ${row.type}${ratings ? ' · <span class="mine-score">' + value.score + ' 分</span>' : ''}</p></div>${action}</article>`;
+            <div><h3><a class="work-title" href="#${kind}/${row.id}" data-detail-link>${row.name}</a></h3><p>${views[kind].kind}${itemSeparator}${row.type}${ratings ? itemSeparator + '<span class="mine-score">' + value.score + ' 分</span>' : ''}</p></div>${action}</article>`;
         }).filter(Boolean).join('');
       $('mine-view').innerHTML = records || `<div class="empty"><h3>暂无${ratings ? '评分' : '收藏'}</h3><p>${ratings ? '到作品详情给喜欢的作品打个分。' : '到作品详情收藏想留在书架上的作品。'}</p></div>`;
     }
@@ -785,7 +853,7 @@
       ratingTarget = key;
       const {row} = workFor(key);
       const score = personal.ratings[key]?.score;
-      $('rating-work').textContent = `《${row.name}》 · ${row.type}`;
+      $('rating-work').textContent = `《${row.name}》（${row.type}）`;
       $('rating-clear').hidden = !Number.isInteger(score);
       for (const radio of $('rating-options').querySelectorAll('input')) radio.checked = Number(radio.value) === score;
       syncRatingSelection();
@@ -796,7 +864,7 @@
     function syncRatingSelection() {
       const choice = $('rating-options').querySelector(':checked');
       $('rating-save').disabled = !choice;
-      $('rating-selection').textContent = choice ? '当前选择：' + choice.value + ' 分' : '选择 0–10 的整数分数';
+      $('rating-selection').textContent = choice ? '当前选择：' + choice.value + ' 分' : '选择 1–10 星，或单独选 0 分';
     }
 
     function option(key,value,label,active,accessibleLabel) {
@@ -814,11 +882,11 @@
         ...years.map(value => option('year',value,value,state.year === value)),
         option('year','未知','未知',state.year === '未知')
       ].join('');
-      const calendar = `<div class="calendar"><div class="calendar-nav"><button class="quiet" type="button" data-decade="-10" aria-label="上一个年代" ${decade <= 1900 ? 'disabled' : ''}>‹</button><span role="status">${decade}–${decade + 9}</span><button class="quiet" type="button" data-decade="10" aria-label="下一个年代" ${decade >= 2090 ? 'disabled' : ''}>›</button></div><div class="years">${yearOptions}</div></div>`;
+      const calendar = `<div class="calendar"><div class="calendar-nav"><button class="quiet" type="button" data-decade="-10" aria-label="上一个年代" ${decade <= 1900 ? 'disabled' : ''}>${uiIcon('chevron-left')}</button><span role="status">${decade}–${decade + 9}</span><button class="quiet" type="button" data-decade="10" aria-label="下一个年代" ${decade >= 2090 ? 'disabled' : ''}>${uiIcon('chevron-right')}</button></div><div class="years">${yearOptions}</div></div>`;
       const tags = `<p class="hint">多选时须同时包含所选标签</p><div class="options">${choices(state.view,'tag').map(tag => option('tag',tag,tag,state.tags.includes(tag))).join('')}</div>`;
       $('facets').innerHTML = singles.join('') + group('year',calendar) + group('tag',tags);
       const active = facets.filter(key => state[key]).length + state.tags.length;
-      $('filter-summary').textContent = active ? '筛选作品 · 已选 ' + active + ' 项' : '筛选作品';
+      $('filter-summary').textContent = active ? '筛选作品（已选 ' + active + ' 项）' : '筛选作品';
     }
 
     function draw() {
@@ -837,15 +905,15 @@
       const pages = Math.max(1,Math.ceil(matched.length / pageSize));
       state.page = Math.min(state.page,pages);
       const start = (state.page - 1) * pageSize;
-      $('count').textContent = matched.length ? `共 ${matched.length} 部 · 第 ${state.page} / ${pages} 页` : '共 0 部';
+      $('count').textContent = matched.length ? `共 ${matched.length} 部，第 ${state.page} / ${pages} 页` : '共 0 部';
       $('cards').innerHTML = matched.slice(start,start + pageSize).map(card).join('');
       $('cards').hidden = !matched.length;
       $('empty').hidden = Boolean(matched.length);
       $('paging').hidden = pages === 1;
       $('paging').innerHTML = pages > 1 ? [
-        `<button class="page-button" type="button" data-page="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''}>上一页</button>`,
+        `<button class="page-button" type="button" data-page="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''}>${uiIcon('chevron-left')} 上一页</button>`,
         ...Array.from({length:pages}, (_,i) => `<button class="page-button" type="button" data-page="${i + 1}" aria-label="第 ${i + 1} 页" ${state.page === i + 1 ? 'aria-current="page"' : ''}>${i + 1}</button>`),
-        `<button class="page-button" type="button" data-page="${state.page + 1}" ${state.page === pages ? 'disabled' : ''}>下一页</button>`,
+        `<button class="page-button" type="button" data-page="${state.page + 1}" ${state.page === pages ? 'disabled' : ''}>下一页 ${uiIcon('chevron-right')}</button>`,
         // 单个页码输入框使用表单的原生回车提交。
         `<form class="page-jump" data-last-page="${pages}"><label>跳至 <input class="page-input" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off" aria-label="跳转页码" title="输入页码后按回车" aria-describedby="page-jump-error" value="${state.page}"> 页</label><p id="page-jump-error" class="page-jump-error" role="alert" hidden></p></form>`
       ].join('') : '';
@@ -860,7 +928,8 @@
         button.dataset.clear = key;
         button.dataset.value = value;
         button.setAttribute('aria-label','移除条件：' + label);
-        button.textContent = label + ' ×';
+        button.textContent = label + ' ';
+        button.insertAdjacentHTML('beforeend',uiIcon('close'));
         return button;
       }));
     }
@@ -1058,8 +1127,9 @@
       if (type === 'rating') showRating(key);
       syncDetailActions();
     });
+    // 保留原生单选组，支持方向键；零分独立于星级并作为正常分数保存。
     $('rating-options').innerHTML = Array.from({length:11},(_,score) =>
-      `<label class="option score-option"><input type="radio" name="score" value="${score}" aria-label="${score} 分"><span aria-hidden="true">${score}</span></label>`).join('');
+      `<label class="option score-option${score === 0 ? ' score-zero' : ''}"><input type="radio" name="score" value="${score}" aria-label="${score} 分">${score ? uiIcon('star') : ''}<span aria-hidden="true">${score || '0 分'}</span></label>`).join('');
     $('rating-options').addEventListener('change',syncRatingSelection);
     $('rating-cancel').addEventListener('click', () => $('rating-dialog').close());
     function finishRating() {
