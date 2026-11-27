@@ -154,7 +154,15 @@
     #detail-view { font-size:13px }
     .detail-heading h1 { font-size:26px }
     .detail-heading { grid-area:heading; min-width:0; overflow-wrap:anywhere }
-    .detail-kind { display:inline-block; margin-bottom:5px; color:var(--muted); font-size:13px; font-weight:600 }
+    /* 正标题保留整行，复制入口与类别并列，不占标题的宽度。 */
+    .detail-heading-top { display:flex; flex-wrap:wrap; align-items:center; gap:3px 12px; margin-bottom:3px }
+    .detail-kind { color:var(--muted); font-size:13px; font-weight:600 }
+    .detail-copy { display:inline-flex; align-items:center; gap:5px; min-height:30px; padding:0 6px; border:0; border-radius:7px; background:none; color:var(--muted); font-size:12px }
+    .detail-copy:hover { background:var(--hover); color:var(--lilac) }
+    .detail-copy .ui-icon { width:14px; height:14px }
+    .detail-copy-status { color:var(--muted); font-size:12px }
+    .detail-copy-status:not(:empty) { margin-top:7px }
+    .detail-copy-address { display:block; width:100%; margin-top:5px; border:1px solid var(--line); border-radius:var(--radius-control); padding:5px 8px; background:var(--surface); color:var(--ink); font:inherit; overflow-wrap:anywhere; resize:vertical }
     .detail-heading .alias { font-size:13px; margin-top:5px }
     .detail-key { display:flex; flex-wrap:wrap; gap:10px 24px; width:fit-content; max-width:100%; margin:16px 0 0; padding:12px 14px; background:var(--raised); border-radius:12px }
     .detail-facts div,.detail-credits div { min-width:0 }
@@ -172,6 +180,19 @@
     .detail-credits dd { margin:0 }
     .detail-aside > section { padding-inline:15px }
     .detail-aside > section + section { margin-top:14px; border-top:1px solid var(--line); padding-top:14px }
+    .detail-tags { gap:4px; margin-top:0 }
+    .detail-tags a { display:flex; align-items:center; min-height:29px; max-width:100%; padding:2px 6px; border-radius:6px }
+    .detail-tags a:hover { background:var(--hover) }
+    .detail-tags a:hover span,.detail-tags a:focus-visible span { color:var(--lilac) }
+    /* 右栏继续使用细分隔线；链接文字换行时，右端图标留在同一列。 */
+    .detail-link-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px }
+    .detail-link-heading small,.detail-external-link small { color:var(--muted); font-size:12px }
+    .detail-link-list { list-style:none; padding:0; margin:0 }
+    .detail-link-list li + li { border-top:1px solid var(--line) }
+    .detail-external-link { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; min-height:42px; padding:5px 4px; border-radius:6px }
+    .detail-external-link:hover { background:var(--hover); color:var(--lilac) }
+    .detail-external-link small { display:block }
+    .detail-external-link .ui-icon { width:14px; height:14px; color:var(--lilac) }
     .detail-followup { grid-area:followup; min-width:0; margin-top:20px }
     .detail-series { border-top:1px solid var(--line); border-radius:0 }
     .series-items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; list-style:none; padding:0; margin:7px 0 0 }
@@ -341,6 +362,8 @@
     <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9m9 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5"/></symbol>
     <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.8 8.8c0 4-8.8 9.7-8.8 9.7S3.2 12.8 3.2 8.8a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></symbol>
     <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
   </svg>
@@ -559,12 +582,23 @@
     };
     // 仅为代表性条目补充详情，未填写的资料不推断。
     const detailSamples = {
-      'anime/1': { summary:'每天傍晚，云下邮局会收到几封没有地址的信。新来的投递员跟着一只抱星兔穿过云海，在看不见的街巷里寻找那些等待回信的人。', count:['集数','12 集'], role:'导演' },
-      'anime/2': { summary:'一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。', count:['集数','1 集'], role:'导演', companyRole:'动画制作' },
+      'anime/1': { summary:'每天傍晚，云下邮局会收到几封没有地址的信。新来的投递员跟着一只抱星兔穿过云海，在看不见的街巷里寻找那些等待回信的人。', count:['集数','12 集'], regionName:'日本', role:'导演' },
+      'anime/2': { summary:'一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。一座海边电台收到来自未来的求救信号。值夜的工程师沿着潮线追踪声源，却发现信号正在指向一艘早已失踪的船。', count:['集数','1 集'], role:'导演', companyRole:'动画制作' },
       'anime/14': { noCover:true },
       'book/1': { summary:'北岸的灯塔停止闪烁后，巡夜人开始在航海日志里记录不属于这一片海的潮汐。小说沿着她的笔记，拼起失踪船只留下的线索。', count:['卷数','2 卷'], role:'作者' },
-      'book/2': { summary:'以一位年轻制图师的视角，描绘灯塔熄灭后北岸的日常与海上谜团。', count:['章节数','8 话'], role:'漫画作者' },
+      'book/2': { summary:'以一位年轻制图师的视角，描绘灯塔熄灭后北岸的日常与海上谜团。', count:['章节数','8 话'], regionName:'中国', role:'漫画作者' },
       'book/11': { noCover:true, people:[], companies:[] }
+    };
+    // 使用保留的示例域名，仿照外链字段演示排版和顺序，不指向实际作品。
+    const externalLinkSamples = {
+      'anime/1':[
+        {title:'播放页面',url:'https://watch.example/works/cloud-post',sortOrder:20},
+        {title:'作品官网',url:'https://cloud-post.example/',sortOrder:10}
+      ],
+      'book/2':[
+        {title:'出版方页面',url:'https://publisher.example/books/north-of-the-beacon',sortOrder:20},
+        {title:'在线试读',url:'https://reader.example/samples/north-of-the-beacon',sortOrder:10}
+      ]
     };
     // 第一个计数对应 1 分，依次至 10 分；旧样例的 0 分计数不参与汇总。
     const communitySamples = {
@@ -776,6 +810,65 @@
       }));
     }
 
+    // 只把通过协议校验的链接加入右栏；标题和域名按普通文字渲染。
+    function drawExternalLinks(entries = []) {
+      const links = entries.flatMap(entry => {
+        if (typeof entry.url !== 'string' || !/^https?:\/\//i.test(entry.url.trim())) return [];
+        try {
+          const url = new URL(entry.url);
+          return [{ ...entry,url }];
+        } catch {
+          return [];
+        }
+      }).sort((a,b) => a.sortOrder - b.sortOrder);
+      if (!links.length) return null;
+      const section = document.createElement('section');
+      section.className = 'detail-external';
+      section.setAttribute('aria-labelledby','detail-external-heading');
+      section.innerHTML = '<div class="detail-link-heading"><h2 id="detail-external-heading">外部链接</h2><small>示例地址</small></div><ul class="detail-link-list"></ul>';
+      const list = section.querySelector('ul');
+      for (const {title,url} of links) {
+        const item = document.createElement('li');
+        item.innerHTML = `<a class="detail-external-link" target="_blank" rel="noopener noreferrer" aria-description="在新标签页打开"><div><span></span><small></small></div>${uiIcon('external')}</a>`;
+        const link = item.firstElementChild;
+        const label = title?.trim();
+        const domain = link.querySelector('small');
+        link.href = url.href;
+        link.querySelector('span').textContent = label || url.hostname;
+        domain.textContent = url.hostname;
+        domain.hidden = !label;
+        list.append(item);
+      }
+      return section;
+    }
+
+    // 复制作品直达地址；只有浏览器确认写入成功才提示已复制。
+    async function copyWorkLink(button) {
+      const url = new URL(location.href);
+      url.search = '';
+      url.hash = button.dataset.copyWork;
+      const status = $('detail-copy-status');
+      const manual = $('detail-copy-address');
+      const localHint = url.protocol === 'file:' ? ' 此地址仅能在本机打开。' : '';
+      status.textContent = '';
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(url.href);
+          manual.hidden = true;
+          status.textContent = '已复制作品链接。' + localHint;
+          return;
+        } catch {
+          // 权限或本机预览限制时，转为手动复制。
+        }
+      }
+      if (!button.isConnected) return;
+      status.textContent = '无法自动复制，请手动复制下方地址。' + localHint;
+      manual.value = url.href;
+      manual.hidden = false;
+      manual.focus({preventScroll:true});
+      manual.select();
+    }
+
     // 仅通过详情地址的 preview 参数模拟异常，不改变正常目录或发送请求。
     function drawDetail(type,id,preview = '') {
       const view = views[type];
@@ -803,13 +896,17 @@
         const date = row.date ? `<time datetime="${row.date}">${row.date}</time>` : '日期未知';
         // 类型只在资料组展示一次，标题上方只区分动画与书籍。
         const facts = [[view.date,date],[view.status,row.status],[view.type,row.type],[view.adaptation,row.adaptation]];
+        if (sample.regionName) facts.push(['地区',sample.regionName]);
         if (sample.count) facts.push(sample.count);
         const pairs = values => values.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
         const people = sample.people ?? (row.person ? [[sample.role || '职责未注明',row.person]] : []);
         const companies = sample.companies ?? (row.company ? [[sample.companyRole || (type === 'book' ? '出版机构' : '角色未注明'),row.company]] : []);
         const creditSection = (label,values) => values.length ? `<section><h2>${label}</h2><dl class="detail-credits">${pairs(values)}</dl></section>` : '';
-        const tags = row.tags.length ? `<section><h2>标签</h2><div class="row-tags">${row.tags.map(tag => '<span>' + tag + '</span>').join('')}</div></section>` : '';
+        // 只把当前标签写入目录地址，不继承关键词、排序或页码。
+        const tags = row.tags.length ? `<section><h2>标签</h2><div class="row-tags detail-tags">${row.tags.map(tag =>
+          `<a href="${hashFor({view:type,tags:[tag]})}" aria-label="按「${tag}」筛选${view.kind}"><span>${tag}</span></a>`).join('')}</div></section>` : '';
         const credits = creditSection('人物与职责',people) + creditSection('公司与角色',companies) + tags;
+        const externalLinks = drawExternalLinks(externalLinkSamples[type + '/' + id]);
         const relatedTypes = [type === 'anime' ? 'book' : 'anime',type];
         // 同系列只表示系列归属，不推断原作或改编关系。
         const related = row.series ? relatedTypes.flatMap(kind =>
@@ -823,8 +920,12 @@
         screen.innerHTML = back + `<article class="detail-layout" aria-labelledby="detail-title">
           <header class="detail-hero">
             ${coverFor(type,row)}
-            <div class="detail-heading"><span class="detail-kind">${view.kind}</span><h1 id="detail-title" tabindex="-1">${row.name}</h1>
+            <div class="detail-heading">
+              <div class="detail-heading-top"><span class="detail-kind">${view.kind}</span><button class="detail-copy" data-copy-work="${type}/${row.id}" type="button">${uiIcon('copy')}复制链接</button></div>
+              <h1 id="detail-title" tabindex="-1">${row.name}</h1>
               ${row.alias ? `<p class="alias" lang="en">${row.alias}</p>` : ''}
+              <p id="detail-copy-status" class="detail-copy-status" role="status"></p>
+              <textarea id="detail-copy-address" class="detail-copy-address" aria-label="作品直达地址" aria-describedby="detail-copy-status" rows="3" readonly hidden></textarea>
               <dl class="detail-key detail-facts">${pairs(facts)}</dl>
             </div>
             <section class="detail-panel detail-summary"><h2>作品简介</h2><p>${sample.summary || '暂无简介。'}</p></section>
@@ -834,13 +935,14 @@
               ${detailActions(type + '/' + id)}
               ${drawCommunityRating(type + '/' + id)}
             </section>
-            ${credits ? '<div class="detail-panel detail-aside">' + credits + '</div>' : ''}
+            ${credits || externalLinks ? '<div class="detail-panel detail-aside">' + credits + '</div>' : ''}
           </aside>
           <div class="detail-followup">
             ${row.series ? `<section class="detail-panel detail-series"><h2>同系列作品</h2><p>所属系列：${row.series}</p>${related.length ? '<ul class="series-items">' + related.join('') + '</ul>' : '<p>暂无其他公开作品。</p>'}</section>` : ''}
             ${detailComments(type + '/' + id)}
           </div>
         </article>`;
+        if (externalLinks) screen.querySelector('.detail-aside').append(externalLinks);
         drawComments(type + '/' + id);
       }
       $('detail-back').href = records ? records.hash : origin;
@@ -1198,6 +1300,10 @@
       syncDetailActions();
       if (type === 'comment-login') $('comment-text').focus();
       if (type === 'detail-login') $('detail-view').querySelector('[data-favorite-state]').focus();
+    });
+    $('detail-view').addEventListener('click', event => {
+      const copy = event.target.closest('[data-copy-work]');
+      if (copy) copyWorkLink(copy);
     });
     // 选择星级即保存；写入前再次限定为 1–10 的整数。
     $('detail-view').addEventListener('change', event => {
