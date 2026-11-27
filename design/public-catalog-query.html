@@ -149,14 +149,11 @@
     .detail-nav span { color:var(--muted); font-size:12px; border-left:1px solid var(--line); padding-left:10px }
     /* 右栏跨过主栏的两行，多出的高度留在弹性下行，不推迟概要或同系列的起点。 */
     .detail-layout { display:grid; grid-template:"hero rail" auto "followup rail" minmax(0,1fr) / minmax(0,1fr) minmax(278px,28%); column-gap:28px; align-items:start }
-    .detail-hero { grid-area:hero; display:grid; grid-template:"poster heading" auto "poster summary" 1fr / clamp(142px,16vw,190px) minmax(0,1fr); gap:16px 22px; align-items:start }
+    /* 完整标题占主栏首行，下方才由封面和资料组成两列。 */
+    .detail-hero { grid-area:hero; display:grid; grid-template:"heading heading" auto "poster overview" auto / clamp(142px,16vw,190px) minmax(0,1fr); gap:18px 22px; align-items:start }
     .detail-poster { grid-area:poster; min-width:0 }
-    .detail-poster > .cover { grid-area:cover; border-radius:14px }
-    /* 封面下是轻分隔的档案字段，和标题旁的日期、状态不重复。 */
-    .detail-poster-facts { grid-area:poster-facts; margin:9px 0 0 }
-    .detail-poster-facts > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:baseline; gap:6px; padding:6px 2px; border-top:1px solid var(--line) }
-    .detail-poster-facts > div:first-child { border-top:0 }
-    .detail-poster-facts dd { margin:0; text-align:right }
+    .detail-poster > .cover { border-radius:14px }
+    .detail-overview { grid-area:overview; min-width:0 }
     #detail-view { font-size:13px }
     .detail-heading h1 { font-size:26px }
     .detail-heading { grid-area:heading; min-width:0; overflow-wrap:anywhere }
@@ -170,7 +167,7 @@
     .detail-copy-status:not(:empty) { margin-top:7px }
     .detail-copy-address { display:block; width:100%; margin-top:5px; border:1px solid var(--line); border-radius:var(--radius-control); padding:5px 8px; background:var(--surface); color:var(--ink); font:inherit; overflow-wrap:anywhere; resize:vertical }
     .detail-heading .alias { font-size:13px; margin-top:5px }
-    .detail-key { display:flex; flex-wrap:wrap; gap:10px 24px; width:fit-content; max-width:100%; margin:16px 0 0; padding:12px 14px; background:var(--raised); border-radius:12px }
+    .detail-key { display:flex; flex-wrap:wrap; gap:10px 24px; width:fit-content; max-width:100%; margin:0; padding:12px 14px; background:var(--raised); border-radius:12px }
     .detail-facts div,.detail-credits div { min-width:0 }
     .detail-facts dt,.detail-credits dt { color:var(--muted); font-size:12px }
     .detail-facts dd,.detail-credits dd { margin:2px 0 0; overflow-wrap:anywhere }
@@ -178,7 +175,7 @@
     .detail-panel { min-width:0; border-radius:var(--radius-panel); padding:20px 0; overflow-wrap:anywhere }
     .detail-panel h2 { font:650 16px/1.4 var(--sans); margin-bottom:8px }
     .detail-panel p { color:var(--muted); line-height:1.8 }
-    .detail-summary { grid-area:summary; padding:0 }
+    .detail-summary { margin-top:16px; padding:0 }
     /* 折叠只限制可见正文的高度，展开后段落和阅读位置均保留。 */
     .detail-summary-copy { --summary-lines:4; max-width:44em; font-size:14px; line-height:1.8 }
     .detail-summary-copy:not(.is-expanded) { max-height:calc(var(--summary-lines) * 1.8em); overflow:hidden }
@@ -306,19 +303,20 @@
       }
     }
     @media (max-width:850px) {
-      /* 单列按文档顺序阅读，简介跨过封面，不把中文正文挤进窄栏。 */
+      /* 平板先将互动栏移到概要下，保留封面旁的资料与简介。 */
       .detail-layout { display:block }
-      .detail-hero { grid-template:"cover heading" auto "poster-facts poster-facts" auto "summary summary" auto / 150px minmax(0,1fr); gap:14px 16px }
-      .detail-poster { display:contents }
-      .detail-poster-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(66px,1fr)); gap:6px 12px; padding:8px 0; margin:0; border-block:1px solid var(--line) }
-      .detail-poster-facts > div { display:block; padding:0; border:0 }
-      .detail-poster-facts dd { text-align:left }
+      .detail-hero { grid-template-columns:150px minmax(0,1fr); gap:15px 16px }
       .detail-summary-copy { --summary-lines:3 }
       .detail-rail { margin-top:18px }
       .detail-aside { padding-bottom:0 }
     }
     @media (max-width:720px) {
       .wrap { width:calc(100% - 26px) }
+      /* 手机仍是标题、封面及资料、简介，正文横跨整栏。 */
+      .detail-hero { grid-template:"heading heading" auto "poster facts" auto "summary summary" auto / 130px minmax(0,1fr) }
+      .detail-overview { display:contents }
+      .detail-key { grid-area:facts }
+      .detail-summary { grid-area:summary; margin-top:0 }
       .masthead { grid-template-columns:auto minmax(0,1fr) auto; gap:8px }
       .masthead .sample { display:none }
       .account-menu { right:13px }
@@ -349,7 +347,7 @@
       .detail-hero { grid-template-columns:98px minmax(0,1fr); gap:14px 12px }
       .detail-poster > .cover { border-radius:10px }
       .detail-heading h1 { font-size:22px }
-      .detail-key { gap:7px 12px; margin-top:12px; padding:9px }
+      .detail-key { gap:7px 12px; padding:9px }
       .detail-facts dt { font-size:11px }
       .detail-panel:not(.detail-summary,.detail-aside) { padding-block:15px }
       .detail-aside { padding-top:15px }
@@ -717,7 +715,9 @@
       const date = row.date ? `<time datetime="${row.date}">${row.date}</time>` : '<span>日期未知</span>';
       const href = '#' + state.view + '/' + row.id;
       const label = `查看《${row.name}》（${row.type}）详情`;
-      return `<article class="work"><a class="work-cover" href="${href}" data-detail-link aria-label="${label}">${coverFor(state.view,row)}</a><div class="work-info"><h3><a class="work-title" href="${href}" data-detail-link aria-label="${label}">${row.name}</a></h3><p class="alias" lang="en">${row.alias}</p><div class="meta">${date}<span class="dot">${row.type}</span><span class="dot">${row.adaptation}</span><span class="status ${badge}">${row.status}</span></div><p class="credits">${row.person}${itemSeparator}${row.company}</p><div class="row-tags">${row.tags.map(tag => '<span>' + tag + '</span>').join('')}</div></div></article>`;
+      // 地区和原有元信息一起自然换行，未填写时不生成分隔点或占位。
+      const region = row.region ? `<span class="dot">${row.region}</span>` : '';
+      return `<article class="work"><a class="work-cover" href="${href}" data-detail-link aria-label="${label}">${coverFor(state.view,row)}</a><div class="work-info"><h3><a class="work-title" href="${href}" data-detail-link aria-label="${label}">${row.name}</a></h3><p class="alias" lang="en">${row.alias}</p><div class="meta">${date}<span class="dot">${row.type}</span><span class="dot">${row.adaptation}</span>${region}<span class="status ${badge}">${row.status}</span></div><p class="credits">${row.person}${itemSeparator}${row.company}</p><div class="row-tags">${row.tags.map(tag => '<span>' + tag + '</span>').join('')}</div></div></article>`;
     }
 
     function coverFor(type,row) {
@@ -933,11 +933,10 @@
         screen.innerHTML = back + `<section class="detail-panel detail-state glass"><h1 id="detail-title" tabindex="-1">${title}</h1><p role="status">${message}</p>${action}</section>`;
       } else {
         const date = row.date ? `<time datetime="${row.date}">${row.date}</time>` : '日期未知';
-        // 日期和状态留在标题旁，分类、地区与集数等只在封面资料组显示。
-        const facts = [[view.date,date],[view.status,row.status]];
-        const posterFacts = [[view.type,row.type],[view.adaptation,row.adaptation]];
-        if (row.region) posterFacts.push([view.region,row.region]);
-        if (sample.count) posterFacts.push(sample.count);
+        // 日期、状态、分类和地区集中在封面右侧，只渲染一组作品资料。
+        const facts = [[view.date,date],[view.status,row.status],[view.type,row.type],[view.adaptation,row.adaptation]];
+        if (row.region) facts.push([view.region,row.region]);
+        if (sample.count) facts.push(sample.count);
         const pairs = values => values.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
         const synopsis = (sample.summary?.trim() || '暂无简介。').split(/\n\s*\n/).map(paragraph => `<p>${paragraph}</p>`).join('');
         const people = sample.people ?? (row.person ? [[sample.role || '职责未注明',row.person]] : []);
@@ -966,17 +965,16 @@
               ${row.alias ? `<p class="alias" lang="en">${row.alias}</p>` : ''}
               <p id="detail-copy-status" class="detail-copy-status" role="status"></p>
               <textarea id="detail-copy-address" class="detail-copy-address" aria-label="作品直达地址" aria-describedby="detail-copy-status" rows="3" readonly hidden></textarea>
-              <dl class="detail-key detail-facts">${pairs(facts)}</dl>
             </div>
-            <div class="detail-poster">
-              ${coverFor(type,row)}
-              <dl class="detail-facts detail-poster-facts" aria-label="作品分类资料">${pairs(posterFacts)}</dl>
+            <div class="detail-poster">${coverFor(type,row)}</div>
+            <div class="detail-overview">
+              <dl class="detail-key detail-facts" aria-label="作品资料">${pairs(facts)}</dl>
+              <section class="detail-panel detail-summary">
+                <h2>作品简介</h2>
+                <div class="detail-summary-copy" id="detail-summary-copy">${synopsis}</div>
+                <button class="text-btn detail-summary-toggle" id="detail-summary-toggle" type="button" aria-controls="detail-summary-copy" aria-expanded="false" hidden><span>展开简介</span>${uiIcon('chevron-down')}</button>
+              </section>
             </div>
-            <section class="detail-panel detail-summary">
-              <h2>作品简介</h2>
-              <div class="detail-summary-copy" id="detail-summary-copy">${synopsis}</div>
-              <button class="text-btn detail-summary-toggle" id="detail-summary-toggle" type="button" aria-controls="detail-summary-copy" aria-expanded="false" hidden><span>展开简介</span>${uiIcon('chevron-down')}</button>
-            </section>
           </header>
           <aside class="detail-rail" aria-label="收藏、评分与关联资料">
             <section class="detail-engagement" aria-label="收藏与评分">
