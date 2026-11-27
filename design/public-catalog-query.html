@@ -91,7 +91,7 @@
     .facet h3 { font-size:13px; margin-bottom:4px; font-weight:650 }
     .options,.sort,.applied { display:flex; flex-wrap:wrap; gap:5px; align-items:center }
     .option { min-height:30px; padding:2px 8px; border-color:transparent; background:transparent; color:var(--muted); font-size:13px; font-weight:500 }
-    .option[aria-pressed=true],.page-button[aria-current=page] { background:var(--selected); border-color:var(--accent-line); color:var(--ink); font-weight:700 }
+    .option[aria-pressed=true],.page-button[aria-current=page] { background:var(--selected); border-color:var(--accent-line); color:var(--ink) }
     .option[aria-pressed=true]:hover,.page-button[aria-current=page]:hover { border-color:var(--focus); color:var(--ink) }
     .hint { color:var(--muted); font-size:11px; margin:-2px 0 6px }
     .calendar { border:1px solid var(--line); background:var(--raised); border-radius:12px; padding:5px }
@@ -150,9 +150,11 @@
     /* 首屏让标题与操作栏顶对齐，手机把操作栏放到基本资料之后。 */
     .detail-hero { display:grid; grid-template-columns:190px minmax(0,1fr) minmax(252px,28%); gap:24px; align-items:start; padding-bottom:24px; border-bottom:1px solid var(--line) }
     .detail-hero > .cover { border-radius:14px }
+    #detail-view { font-size:13px }
+    .detail-heading h1 { font-size:26px }
     .detail-heading { overflow-wrap:anywhere }
     .detail-kind { display:inline-block; margin-bottom:5px; color:var(--muted); font-size:13px; font-weight:600 }
-    .detail-heading .alias { font-size:14px; margin-top:5px }
+    .detail-heading .alias { font-size:13px; margin-top:5px }
     .detail-key { display:flex; flex-wrap:wrap; gap:10px 24px; width:fit-content; max-width:100%; margin:16px 0 0; padding:12px 14px; background:var(--raised); border-radius:12px }
     .detail-facts div,.detail-credits div { min-width:0 }
     .detail-facts dt,.detail-credits dt { color:var(--muted); font-size:12px }
@@ -162,9 +164,9 @@
     .detail-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,30%); grid-template-rows:auto 1fr; align-items:start; column-gap:36px }
     .detail-summary.no-credits { grid-column:1/-1 }
     .detail-panel { min-width:0; border-radius:var(--radius-panel); padding:20px 0; overflow-wrap:anywhere }
-    .detail-panel h2 { font:650 18px/1.4 var(--sans); margin-bottom:8px }
+    .detail-panel h2 { font:650 16px/1.4 var(--sans); margin-bottom:8px }
     .detail-panel p { color:var(--muted); line-height:1.8 }
-    .detail-summary p { max-width:42em; color:var(--ink); font-size:15px }
+    .detail-summary p { max-width:44em; color:var(--ink); font-size:14px }
     .detail-credits { margin:0 }
     .detail-credits div { display:grid; grid-template-columns:minmax(64px,32%) minmax(0,1fr); gap:8px; padding:4px 0 }
     .detail-credits dd { margin:0 }
@@ -184,24 +186,29 @@
     .detail-state { display:grid; justify-items:start; gap:9px; min-height:155px; align-content:center; padding:20px }
     .detail-state h1 { font-size:clamp(22px,3vw,28px) }
     .detail-meter { width:96px; height:7px; accent-color:var(--accent-line) }
-    .personal-actions,.modal-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+    .modal-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
     /* 个人操作和社区样例各自成组，不把个人评分混入演示汇总。 */
-    .detail-engagement { min-width:0; border:1px solid var(--line); border-radius:var(--radius-panel); padding:14px }
-    .detail-engagement h2 { font:650 15px/1.4 var(--sans) }
-    .personal-actions { display:grid; grid-template-columns:minmax(0,1fr); margin-top:10px }
-    .personal-actions button { display:flex; align-items:center; gap:7px; min-height:42px; text-align:left }
-    .personal-actions [data-personal=favorite] { background:var(--selected); color:var(--ink); border-color:var(--accent-line) }
-    .personal-actions [data-personal=favorite]:hover { background:var(--hover) }
-    .personal-actions strong { margin-left:auto; color:var(--muted); font-size:12px; font-weight:650 }
-    .personal-actions button[aria-pressed=true] { background:var(--selected); color:var(--ink); border-color:var(--accent-line) }
-    .personal-actions button[aria-pressed=true] .ui-icon { fill:currentColor; color:var(--lilac) }
+    .detail-engagement { container-type:inline-size; min-width:0; border:1px solid var(--line); border-radius:var(--radius-panel); padding:14px }
+    .detail-engagement h2 { font:650 14px/1.4 var(--sans) }
+    .personal-actions section + section { margin-top:12px; padding-top:12px; border-top:1px solid var(--line) }
+    .personal-heading { display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px }
+    .personal-heading h2 { display:flex; align-items:center; gap:5px }
+    .personal-heading h2 .ui-icon { width:14px; height:14px; color:var(--lilac) }
+    .personal-heading p,.personal-hint { margin-left:auto; color:var(--muted); font-size:12px }
+    .personal-hint { margin-top:6px }
+    .favorite-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; margin-top:6px }
+    .favorite-options .option { min-height:34px; padding:2px; border-color:var(--line); border-radius:7px; white-space:nowrap; font-size:12px }
+    .favorite-options .option[aria-pressed=true] { border-color:var(--accent-line) }
+    .favorite-options button:disabled { cursor:default; opacity:.63 }
+    .personal-clear { margin-top:4px; min-height:28px; padding-inline:4px }
+    .personal-login { margin-top:7px; min-height:34px }
     .community-rating { margin-top:13px; padding-top:12px; border-top:1px solid var(--line) }
     .community-heading,.community-total { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:5px 8px }
     .community-heading small,.community-total small,.community-empty { color:var(--muted); font-size:12px }
     .community-total { justify-content:flex-start; margin-top:4px }
     .community-total strong { font-size:27px; font-variant-numeric:tabular-nums }
     .community-empty { margin-top:8px }
-    .community-chart { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:3px; list-style:none; margin:6px 0 0; padding:0; font-variant-numeric:tabular-nums }
+    .community-chart { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:3px; list-style:none; margin:6px 0 0; padding:0; font-variant-numeric:tabular-nums }
     .community-chart li { display:grid; grid-template-rows:40px auto; justify-items:center; gap:2px; color:var(--muted); font-size:11px }
     .community-track { display:flex; align-items:end; justify-content:center; width:100%; border-bottom:1px solid var(--line) }
     .community-bar { width:min(100%,12px); height:var(--bar-height); border-radius:3px 3px 0 0; background:var(--accent-line) }
@@ -222,17 +229,30 @@
     .personal-dialog p { margin-top:6px; color:var(--muted) }
     .modal-actions { justify-content:flex-end; margin-top:15px }
     .modal-actions .primary:disabled { opacity:.55; cursor:not-allowed }
-    .score-field { border:0; padding:0; margin:13px 0 0; min-width:0 }
-    .score-field legend { margin-bottom:6px; color:var(--lilac); font-size:13px }
-    .score-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px }
-    .score-option { position:relative; display:grid; place-items:center; min-width:0; min-height:39px; padding:0; border:1px solid var(--line); border-radius:9px; cursor:pointer }
-    .score-option:not(.score-zero) { grid-template-columns:auto auto; justify-content:center; gap:3px }
-    .score-option .ui-icon { width:14px; height:14px }
-    .score-zero { grid-column:1/-1; justify-self:start; padding-inline:12px }
-    .score-option input { position:absolute; width:1px; height:1px; opacity:0 }
-    .score-option:focus-within { outline:2px solid var(--focus); outline-offset:2px }
-    .score-option:has(:checked) { background:var(--selected); border-color:var(--accent-line); color:var(--ink); font-weight:700 }
-    .score-option:has(:checked) .ui-icon { fill:currentColor; color:var(--lilac) }
+    /* 原生单选组提供方向键操作，窄栏空间不足时排成两行。 */
+    .score-field { border:0; padding:0; margin:5px 0 0; min-width:0 }
+    .score-options { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:1px }
+    .score-option { position:relative; display:grid; place-items:center; min-height:34px; border:1px solid transparent; border-radius:6px; color:var(--muted) }
+    .score-option input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }
+    .score-option:has(input:focus-visible) { outline:2px solid var(--focus); outline-offset:1px }
+    .score-option:has(:checked) { background:var(--selected); border-color:var(--accent-line) }
+    .score-option.is-filled .ui-icon { fill:currentColor; color:var(--lilac) }
+    .score-option:hover:has(input:enabled) { background:var(--hover); color:var(--lilac) }
+    .score-field:disabled .score-option { opacity:.62 }
+    .score-field:disabled input { cursor:default }
+    @container (max-width:239px) { .score-options { grid-template-columns:repeat(5,minmax(0,1fr)) } }
+    /* 评论独立于个人记录，不把用户输入当成页面标记。 */
+    .detail-comments { border-top:1px solid var(--line); border-radius:0; margin-top:4px }
+    .comment-items { list-style:none; padding:0; margin:12px 0 16px }
+    .comment-item { padding:9px 0; border-top:1px solid var(--line) }
+    .comment-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 10px; font-size:12px }
+    .comment-meta time { color:var(--muted) }
+    .comment-item .comment-copy { color:var(--ink); margin-top:5px; white-space:pre-wrap; overflow-wrap:anywhere }
+    .comment-form { display:grid; gap:6px; max-width:700px; margin-top:12px }
+    .comment-form textarea { resize:vertical; min-height:80px; max-width:100%; border:1px solid var(--line); border-radius:var(--radius-control); padding:9px; background:var(--surface); color:var(--ink); font:inherit }
+    .comment-form textarea[aria-invalid=true] { border-color:var(--focus) }
+    .comment-form button { justify-self:start }
+    .comment-form .comment-feedback { color:var(--lilac) }
     [data-theme=night] {
       color-scheme:dark;
       --night:#1a181b; --ink:#f3edef; --muted:#c0b5ba;
@@ -287,7 +307,7 @@
       .detail-nav { margin:9px 0 7px }
       .detail-hero { grid-template-columns:98px minmax(0,1fr); align-items:start; gap:12px; padding-bottom:16px }
       .detail-hero > .cover { border-radius:10px }
-      .detail-heading h1 { font-size:24px }
+      .detail-heading h1 { font-size:22px }
       .detail-key { gap:7px 12px; margin-top:12px; padding:9px }
       .detail-facts dt { font-size:11px }
       .detail-panel { padding-block:15px }
@@ -402,21 +422,6 @@
     <form method="dialog" class="modal-actions">
       <button type="submit" class="quiet" autofocus>暂不登录</button>
       <button type="button" class="primary" id="demo-login">演示登录</button>
-    </form>
-  </dialog>
-  <dialog class="personal-dialog glass" id="rating-dialog" aria-labelledby="rating-title">
-    <h2 id="rating-title">我的评分</h2>
-    <p id="rating-work"></p>
-    <form id="rating-form">
-      <fieldset class="score-field">
-      <legend id="rating-selection">选择 1–10 星，或单独选 0 分</legend>
-        <div id="rating-options" class="score-options"></div>
-      </fieldset>
-      <div class="modal-actions">
-        <button type="button" class="quiet" id="rating-clear">清除评分</button>
-        <button type="button" class="quiet" id="rating-cancel">取消</button>
-        <button type="submit" class="primary" id="rating-save" disabled>保存评分</button>
-      </div>
     </form>
   </dialog>
   <script>
@@ -558,18 +563,23 @@
       'book/2': { summary:'以一位年轻制图师的视角，描绘灯塔熄灭后北岸的日常与海上谜团。', count:['章节数','8 话'], role:'漫画作者' },
       'book/11': { noCover:true, people:[], companies:[] }
     };
-    // 下标即整数分数（0–10）；仅这些作品提供本地社区评分样例。
+    // 第一个计数对应 1 分，依次至 10 分；旧样例的 0 分计数不参与汇总。
     const communitySamples = {
-      'anime/1':[1,0,0,1,2,5,11,26,44,38,20],
-      'anime/2':[1,0,1,2,4,8,17,29,37,23,10],
-      'book/1':[0,0,1,1,2,3,7,12,20,13,8]
+      'anime/1':[0,0,1,2,5,11,26,44,38,20],
+      'anime/2':[0,1,2,4,8,17,29,37,23,10],
+      'book/1':[0,1,1,2,3,7,12,20,13,8]
     };
     const facets = ['type','adaptation','status','year'];
     const keys = ['q',...facets,'sort','page'];
     // 公开目录统一每页展示 20 条。
     const pageSize = 20;
     const personalKey = 'acgbox-public-catalog-personal';
-    const personal = { signedIn:false, favorites:{}, ratings:{} };
+    const personal = { signedIn:false, favorites:{}, ratings:{}, comments:{} };
+    const favoriteStates = ['在看','看过','想看','搁置','抛弃'];
+    const isRating = score => Number.isInteger(score) && score >= 1 && score <= 10;
+    // 旧版收藏只有时间戳，不为这些记录推断五态中的任何一个。
+    const favoriteStatus = value => favoriteStates.includes(value?.state) ? value.state : value ? '已收藏' : '未收藏';
+    const favoriteTime = value => typeof value === 'number' ? value : value?.at ?? 0;
     try {
       const stored = JSON.parse(localStorage.getItem(personalKey));
       if (stored) Object.assign(personal,stored);
@@ -584,7 +594,6 @@
     let activeMine;
     let returningToRecords;
     let pendingAction;
-    let ratingTarget;
     const normalize = text => text.trim().normalize('NFKC').toLocaleLowerCase();
     const collator = new Intl.Collator('zh-CN');
     const decadeFor = year => Math.floor(Number(year) / 10) * 10;
@@ -660,23 +669,55 @@
     }
 
     function detailActions(key) {
+      const stars = Array.from({length:10},(_,index) => {
+        const score = index + 1;
+        return `<label class="score-option"><input type="radio" name="score" value="${score}" aria-label="${score} 分" title="${score} 分">${uiIcon('star')}</label>`;
+      }).join('');
       return `<div class="personal-actions" data-work-key="${key}">
-        <button type="button" class="quiet" data-personal="favorite" aria-pressed="false">${uiIcon('heart')}<span>收藏</span></button>
-        <button type="button" class="quiet" data-personal="rating" aria-haspopup="dialog">${uiIcon('star')}我的评分<strong></strong></button>
+        <section aria-labelledby="favorite-heading">
+          <div class="personal-heading"><h2 id="favorite-heading">${uiIcon('heart')}收藏状态</h2><p id="favorite-current" role="status"></p></div>
+          <div class="favorite-options" role="group" aria-label="选择收藏状态">${favoriteStates.map(status => `<button type="button" class="option" data-personal="favorite" data-favorite-state="${status}" aria-pressed="false">${status}</button>`).join('')}</div>
+          <p class="personal-hint" id="favorite-legacy" hidden>旧收藏未设置状态，可选择上方任一状态。</p>
+          <button type="button" class="text-btn personal-clear" data-personal="remove-favorite" hidden>取消收藏</button>
+        </section>
+        <section aria-labelledby="score-heading">
+          <div class="personal-heading"><h2 id="score-heading">我的评分</h2><p id="score-current" role="status"></p></div>
+          <fieldset class="score-field" aria-label="我的评分，1 至 10 分"><div class="score-options">${stars}</div></fieldset>
+          <button type="button" class="text-btn personal-clear" data-personal="clear-rating" hidden>清除评分</button>
+        </section>
+        <p class="personal-hint" id="personal-guest">登录后可设置收藏状态与评分。</p>
+        <button type="button" class="quiet personal-login" data-personal="detail-login">演示登录</button>
       </div>`;
     }
 
-    function syncDetailActions() {
-      const actions = $('detail-view').querySelector('[data-work-key]');
+    // 就地更新控件，选星、切换状态和归还登录焦点时不替换当前节点。
+    function syncDetailActions(message = '') {
+      const actions = $('detail-view').querySelector('.personal-actions');
       if (!actions) return;
       const key = actions.dataset.workKey;
-      const favorite = personal.signedIn && Boolean(personal.favorites[key]);
-      const rating = personal.signedIn ? personal.ratings[key]?.score : undefined;
-      const button = actions.querySelector('[data-personal=favorite]');
-      button.setAttribute('aria-pressed',String(favorite));
-      button.lastElementChild.textContent = favorite ? '已收藏' : '收藏';
-      button.title = favorite ? '取消收藏' : '收藏此作品';
-      actions.querySelector('strong').textContent = Number.isInteger(rating) ? rating + ' 分' : '未评分';
+      const signedIn = personal.signedIn;
+      const favorite = signedIn && personal.favorites[key];
+      const status = favoriteStatus(favorite);
+      $('favorite-current').textContent = signedIn ? status : '登录后可设置';
+      $('favorite-legacy').hidden = status !== '已收藏';
+      for (const button of actions.querySelectorAll('[data-favorite-state]')) {
+        button.disabled = !signedIn;
+        button.setAttribute('aria-pressed',String(button.dataset.favoriteState === status));
+      }
+      actions.querySelector('[data-personal=remove-favorite]').hidden = !favorite;
+      const score = signedIn && personal.ratings[key]?.score;
+      const valid = isRating(score);
+      $('score-current').textContent = message || (valid ? score + ' 分' : '未评分');
+      actions.querySelector('fieldset').disabled = !signedIn;
+      for (const radio of actions.querySelectorAll('input[name=score]')) {
+        radio.checked = valid && Number(radio.value) === score;
+        radio.closest('label').classList.toggle('is-filled',valid && Number(radio.value) <= score);
+      }
+      actions.querySelector('[data-personal=clear-rating]').hidden = !valid;
+      $('personal-guest').hidden = signedIn;
+      actions.querySelector('[data-personal=detail-login]').hidden = signedIn;
+      $('comment-form').hidden = !signedIn;
+      $('comment-login').hidden = signedIn;
     }
 
     // 人数、均分与图表共享一组分档计数，个人收藏与评分不影响该样例。
@@ -685,17 +726,51 @@
       const total = counts.reduce((sum,count) => sum + count,0);
       const title = '<div class="community-heading"><h2>社区评分</h2><small>本地演示</small></div>';
       if (!total) return '<section class="community-rating">' + title + '<p class="community-empty">暂无社区评分样例。</p></section>';
-      const average = counts.reduce((sum,count,score) => sum + count * score,0) / total;
+      const average = counts.reduce((sum,count,index) => sum + count * (index + 1),0) / total;
       const peak = Math.max(...counts);
-      const bars = counts.map((count,score) => `<li title="${score} 分：${count} 人">
+      const bars = counts.map((count,index) => `<li title="${index + 1} 分：${count} 人">
         <span class="community-track"><span class="community-bar" style="--bar-height:${count ? Math.max(5, count / peak * 100) : 0}%"></span></span>
-        <span>${score}</span>
+        <span>${index + 1}</span>
       </li>`).join('');
-      const distribution = counts.map((count,score) => score + ' 分 ' + count + ' 人').join('，');
+      const distribution = counts.map((count,index) => (index + 1) + ' 分 ' + count + ' 人').join('，');
       return `<section class="community-rating">${title}
         <div class="community-total"><strong>${average.toFixed(1)}</strong><small>/ 10</small><small>${total} 人评分</small></div>
         <ul class="community-chart" role="img" aria-label="评分分布：${distribution}">${bars}</ul>
       </section>`;
+    }
+
+    // 评论按作品类型和 ID 存放，正文始终通过文本节点渲染。
+    function detailComments(key) {
+      return `<section class="detail-panel detail-comments" data-work-key="${key}" aria-labelledby="comment-heading">
+        <h2 id="comment-heading">评论</h2>
+        <p>仅保存在本设备，不会发布到站点。</p>
+        <ul id="comment-list" class="comment-items" aria-label="作品评论"></ul>
+        <p id="comment-empty" hidden>暂无评论。</p>
+        <button type="button" class="quiet personal-login" id="comment-login" data-personal="comment-login">演示登录后评论</button>
+        <form id="comment-form" class="comment-form" hidden>
+          <label for="comment-text">写评论</label>
+          <textarea id="comment-text" rows="3" aria-required="true" aria-describedby="comment-feedback"></textarea>
+          <p id="comment-feedback" class="comment-feedback" role="status"></p>
+          <button type="submit" class="primary">发布评论</button>
+        </form>
+      </section>`;
+    }
+
+    function drawComments(key) {
+      const comments = personal.comments[key] || [];
+      $('comment-empty').hidden = Boolean(comments.length);
+      $('comment-list').hidden = !comments.length;
+      $('comment-list').replaceChildren(...comments.map(comment => {
+        const item = document.createElement('li');
+        item.className = 'comment-item';
+        item.innerHTML = '<div class="comment-meta"><strong>演示用户</strong><time></time></div><p class="comment-copy"></p>';
+        const time = item.querySelector('time');
+        const date = new Date(comment.at);
+        time.dateTime = date.toISOString();
+        time.textContent = date.toLocaleString('zh-CN',{dateStyle:'medium',timeStyle:'short'});
+        item.querySelector('.comment-copy').textContent = comment.text;
+        return item;
+      }));
     }
 
     // 仅通过详情地址的 preview 参数模拟异常，不改变正常目录或发送请求。
@@ -749,7 +824,7 @@
               <dl class="detail-key detail-facts">${pairs(facts)}</dl>
             </div>
             <aside class="detail-engagement" aria-label="收藏与评分">
-              <section><h2>个人记录</h2>${detailActions(type + '/' + id)}</section>
+              ${detailActions(type + '/' + id)}
               ${drawCommunityRating(type + '/' + id)}
             </aside>
           </header>
@@ -758,7 +833,9 @@
             ${credits ? '<div class="detail-panel detail-aside">' + credits + '</div>' : ''}
             ${row.series ? `<section class="detail-panel detail-series"><h2>同系列作品</h2><p>所属系列：${row.series}</p>${related.length ? '<ul class="series-items">' + related.join('') + '</ul>' : '<p>暂无其他公开作品。</p>'}</section>` : ''}
           </div>
+          ${detailComments(type + '/' + id)}
         </article>`;
+        drawComments(type + '/' + id);
       }
       $('detail-back').href = records ? records.hash : origin;
       syncDetailActions();
@@ -789,16 +866,17 @@
       const ratings = activeMine === 'ratings';
       $('records-title').textContent = recordLabel(activeMine);
       const records = Object.entries(personal[activeMine])
-        .sort(([,a],[,b]) => (ratings ? b.at - a.at : b - a))
+        .sort(([,a],[,b]) => (ratings ? b.at - a.at : favoriteTime(b) - favoriteTime(a)))
         .map(([key,value]) => {
           const work = workFor(key);
-          if (!work || (ratings && !Number.isInteger(value.score))) return '';
+          if (!work || (ratings && !isRating(value.score))) return '';
           const {kind,row} = work;
+          const record = ratings ? value.score + ' 分' : favoriteStatus(value);
           const action = ratings
             ? `<a class="quiet mine-edit" href="#${kind}/${row.id}" data-detail-link aria-label="修改《${row.name}》（${row.type}）的评分">去修改</a>`
             : `<button type="button" class="quiet" data-personal="remove-favorite" data-work-key="${kind}/${row.id}">取消收藏</button>`;
           return `<article class="mine-item"><a class="work-cover" href="#${kind}/${row.id}" data-detail-link aria-label="查看《${row.name}》（${row.type}）详情">${coverFor(kind,row)}</a>
-            <div><h3><a class="work-title" href="#${kind}/${row.id}" data-detail-link>${row.name}</a></h3><p>${views[kind].kind}${itemSeparator}${row.type}${ratings ? itemSeparator + '<span class="mine-score">' + value.score + ' 分</span>' : ''}</p></div>${action}</article>`;
+            <div><h3><a class="work-title" href="#${kind}/${row.id}" data-detail-link>${row.name}</a></h3><p>${views[kind].kind}${itemSeparator}${row.type}${itemSeparator}<span class="mine-score">${record}</span></p></div>${action}</article>`;
         }).filter(Boolean).join('');
       $('mine-view').innerHTML = records || `<div class="empty"><h3>暂无${ratings ? '评分' : '收藏'}</h3><p>${ratings ? '到作品详情给喜欢的作品打个分。' : '到作品详情收藏想留在书架上的作品。'}</p></div>`;
     }
@@ -835,36 +913,19 @@
       }
     }
 
-    function toggleFavorite(key) {
-      if (personal.favorites[key]) delete personal.favorites[key];
-      else personal.favorites[key] = Date.now();
+    // 五态共享一条收藏记录；取消时才删除当前作品的那条记录。
+    function saveFavorite(key,status) {
+      if (favoriteStates.includes(status)) personal.favorites[key] = {state:status,at:Date.now()};
+      else delete personal.favorites[key];
       savePersonal();
       syncDetailActions();
     }
 
     function showLogin(action) {
       pendingAction = action;
-      $('login-context').textContent = action.type === 'favorite' ? '演示登录后将收藏当前作品。'
-        : action.type === 'rating' ? '演示登录后可为当前作品选择并保存分数。' : '演示登录后可通过头像查看收藏和评分记录。';
+      $('login-context').textContent = action.type === 'comment-login' ? '演示登录后可以在这部作品下写评论。'
+        : action.type === 'detail-login' ? '演示登录后可以设置这部作品的收藏状态和评分。' : '演示登录后可通过头像查看收藏和评分记录。';
       $('login-dialog').showModal();
-    }
-
-    function showRating(key) {
-      ratingTarget = key;
-      const {row} = workFor(key);
-      const score = personal.ratings[key]?.score;
-      $('rating-work').textContent = `《${row.name}》（${row.type}）`;
-      $('rating-clear').hidden = !Number.isInteger(score);
-      for (const radio of $('rating-options').querySelectorAll('input')) radio.checked = Number(radio.value) === score;
-      syncRatingSelection();
-      $('rating-dialog').showModal();
-      ($('rating-options').querySelector(':checked') || $('rating-options').querySelector('input')).focus();
-    }
-
-    function syncRatingSelection() {
-      const choice = $('rating-options').querySelector(':checked');
-      $('rating-save').disabled = !choice;
-      $('rating-selection').textContent = choice ? '当前选择：' + choice.value + ' 分' : '选择 1–10 星，或单独选 0 分';
     }
 
     function option(key,value,label,active,accessibleLabel) {
@@ -945,7 +1006,7 @@
       const detail = location.hash.match(/^#(anime|book)\/([^/?#]+)(?:\?(.*))?$/);
       const wasDetail = activeDetail;
       activeDetail = Boolean(detail);
-      for (const id of ['login-dialog','rating-dialog','records-panel']) if ($(id).open) $(id).close();
+      for (const id of ['login-dialog','records-panel']) if ($(id).open) $(id).close();
       $('account-menu').hidePopover();
       $('detail-view').hidden = !activeDetail;
       $('catalog-view').hidden = activeDetail;
@@ -1086,14 +1147,19 @@
       if (button) {
         const type = button.dataset.personal;
         const key = button.closest('[data-work-key]')?.dataset.workKey;
-        if (!personal.signedIn) showLogin({type,key});
-        else if (type === 'rating') showRating(key);
-        else {
-          toggleFavorite(key);
-          if (type === 'remove-favorite') {
+        if (!personal.signedIn) showLogin({type});
+        else if (type === 'favorite') saveFavorite(key,button.dataset.favoriteState);
+        else if (type === 'remove-favorite') {
+          saveFavorite(key);
+          if (button.closest('#records-panel')) {
             drawMine();
             $('records-panel').querySelector('button').focus({preventScroll:true});
-          }
+          } else $('detail-view').querySelector('[data-favorite-state]').focus({preventScroll:true});
+        } else if (type === 'clear-rating') {
+          delete personal.ratings[key];
+          savePersonal();
+          syncDetailActions('未评分（已清除）');
+          $('detail-view').querySelector('input[name=score]').focus({preventScroll:true});
         }
         return;
       }
@@ -1118,35 +1184,53 @@
       restore();
     });
     $('demo-login').addEventListener('click', () => {
-      const {type,key} = pendingAction;
+      const {type} = pendingAction;
       personal.signedIn = true;
       savePersonal();
       $('login-dialog').close();
       syncAvatar();
-      if (type === 'favorite' && !personal.favorites[key]) toggleFavorite(key);
-      if (type === 'rating') showRating(key);
       syncDetailActions();
+      if (type === 'comment-login') $('comment-text').focus();
+      if (type === 'detail-login') $('detail-view').querySelector('[data-favorite-state]').focus();
     });
-    // 保留原生单选组，支持方向键；零分独立于星级并作为正常分数保存。
-    $('rating-options').innerHTML = Array.from({length:11},(_,score) =>
-      `<label class="option score-option${score === 0 ? ' score-zero' : ''}"><input type="radio" name="score" value="${score}" aria-label="${score} 分">${score ? uiIcon('star') : ''}<span aria-hidden="true">${score || '0 分'}</span></label>`).join('');
-    $('rating-options').addEventListener('change',syncRatingSelection);
-    $('rating-cancel').addEventListener('click', () => $('rating-dialog').close());
-    function finishRating() {
+    // 选择星级即保存；写入前再次限定为 1–10 的整数。
+    $('detail-view').addEventListener('change', event => {
+      const radio = event.target;
+      if (!radio.matches('input[name=score]') || !radio.checked || !personal.signedIn) return;
+      const score = Number(radio.value);
+      if (!isRating(score)) return;
+      const key = radio.closest('[data-work-key]').dataset.workKey;
+      personal.ratings[key] = {score,at:Date.now()};
       savePersonal();
-      $('rating-dialog').close();
-      syncDetailActions();
-    }
-    $('rating-clear').addEventListener('click', () => {
-      delete personal.ratings[ratingTarget];
-      finishRating();
+      syncDetailActions(`已保存 ${score} 分`);
     });
-    $('rating-form').addEventListener('submit', event => {
+    $('detail-view').addEventListener('input', event => {
+      if (event.target.id !== 'comment-text') return;
+      event.target.removeAttribute('aria-invalid');
+      $('comment-feedback').textContent = '';
+    });
+    // 保留换行、拒绝纯空白，并且只更新当前作品的评论列表。
+    $('detail-view').addEventListener('submit', event => {
+      const form = event.target;
+      if (form.id !== 'comment-form') return;
       event.preventDefault();
-      const choice = $('rating-options').querySelector(':checked');
-      if (!choice) return;
-      personal.ratings[ratingTarget] = {score:Number(choice.value),at:Date.now()};
-      finishRating();
+      if (!personal.signedIn) return;
+      const input = $('comment-text');
+      const feedback = $('comment-feedback');
+      const text = input.value;
+      if (!text.trim()) {
+        input.setAttribute('aria-invalid','true');
+        feedback.textContent = '请输入评论内容。';
+        input.focus();
+        return;
+      }
+      const key = form.closest('[data-work-key]').dataset.workKey;
+      (personal.comments[key] ??= []).unshift({text,at:Date.now()});
+      savePersonal();
+      input.value = '';
+      input.removeAttribute('aria-invalid');
+      drawComments(key);
+      feedback.textContent = '评论已发布到本设备。';
     });
     window.addEventListener('popstate', () => {
       restore();
