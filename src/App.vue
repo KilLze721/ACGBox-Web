@@ -1,9 +1,16 @@
 <script setup lang="ts">
 /** 公开站壳层负责品牌导航和主题，目录内容由路由渲染。 */
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useCatalogTheme } from './stores/catalogTheme'
 
 const theme = useCatalogTheme()
+const route = useRoute()
+
+// 查看详情时继续标记当前作品的分类。
+function navCurrent(kind: 'anime' | 'book') {
+  if (route.name === kind) return 'page'
+  if (route.name === 'work-detail' && route.params.kind === kind) return 'location'
+}
 </script>
 
 <template>
@@ -19,14 +26,14 @@ const theme = useCatalogTheme()
         ACGBox
       </RouterLink>
       <nav class="site-nav" aria-label="资料库分类">
-        <RouterLink :to="{ name: 'anime' }">
+        <RouterLink :to="{ name: 'anime' }" :aria-current="navCurrent('anime')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3.5" y="5.5" width="17" height="12" rx="2" />
             <path d="M9 21h6m-4.5-12 4 2.5-4 2.5z" />
           </svg>
           动画
         </RouterLink>
-        <RouterLink :to="{ name: 'book' }">
+        <RouterLink :to="{ name: 'book' }" :aria-current="navCurrent('book')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 6.5a8 8 0 0 0-8.5-1v13a8 8 0 0 1 8.5 1 8 8 0 0 1 8.5-1v-13a8 8 0 0 0-8.5 1Zm0 0v13" />
           </svg>

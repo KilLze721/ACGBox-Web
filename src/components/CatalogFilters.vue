@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { CatalogFilters, CatalogKind } from '@/api/catalog'
 import type { CatalogQuery } from '@/catalogQuery'
+import CatalogIcon from '@/components/CatalogIcon.vue'
 
 const props = defineProps<{
   kind: CatalogKind
@@ -31,6 +32,8 @@ const groups = computed(() => [
     key: 'status', label: props.kind === 'anime' ? '放送状态' : '连载状态',
     options: props.filters?.statuses ?? [],
   },
+  // 地区和其他单选条件共用「全部」及 URL 更新逻辑。
+  { key: 'regionId', label: '地区', options: props.filters?.regions ?? [] },
 ] as const)
 // 年份在当前年代内从小到大排列。
 const yearCells = computed(() =>
@@ -65,7 +68,7 @@ function yearValue(year: number) {
       @click="expanded = !expanded"
     >
       <span>筛选作品<span v-if="activeCount"> · 已选 {{ activeCount }} 项</span></span>
-      <span aria-hidden="true">{{ expanded ? '⌃' : '⌄' }}</span>
+      <CatalogIcon name="down" />
     </button>
     <div id="catalog-filter-body" class="catalog-filter-body">
       <header class="catalog-filter-head">
@@ -108,7 +111,7 @@ function yearValue(year: number) {
                 aria-label="上一个年代"
                 :disabled="decade <= 0"
                 @click="decade -= 10"
-              >‹</button>
+              ><CatalogIcon name="left" /></button>
               <span role="status">{{ decade }}–{{ decade + 9 }}</span>
               <button
                 class="catalog-quiet"
@@ -116,7 +119,7 @@ function yearValue(year: number) {
                 aria-label="下一个年代"
                 :disabled="decade >= 9990"
                 @click="decade += 10"
-              >›</button>
+              ><CatalogIcon name="right" /></button>
             </div>
             <div class="catalog-years">
               <button

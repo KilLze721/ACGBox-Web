@@ -7,6 +7,7 @@ export interface CatalogQuery {
   keyword: string
   typeId?: number
   adaptationTypeId?: number
+  regionId?: number
   status?: number
   year: string
   tagIds: number[]
@@ -43,6 +44,7 @@ export function readCatalogQuery(kind: CatalogKind, query: LocationQuery): Catal
     keyword: first(query.keyword).trim(),
     typeId: integer(first(query[typeKey(kind)])),
     adaptationTypeId: integer(first(query.adaptationTypeId)),
+    regionId: integer(first(query.regionId)),
     status: integer(first(query.status), 0),
     year: year === 'UNKNOWN' || (/^\d{4}$/.test(year) && Number(year) > 0) ? year : '',
     tagIds: [...new Set([query.tagIds].flat().flatMap((value) => {
@@ -59,6 +61,7 @@ export function catalogRouteQuery(kind: CatalogKind, query: CatalogQuery): Locat
     keyword: query.keyword || undefined,
     [typeKey(kind)]: query.typeId,
     adaptationTypeId: query.adaptationTypeId,
+    regionId: query.regionId,
     status: query.status,
     year: query.year || undefined,
     tagIds: query.tagIds.length ? query.tagIds : undefined,

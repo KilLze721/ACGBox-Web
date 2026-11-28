@@ -2,21 +2,19 @@
 :root {
   color-scheme: light;
   --canvas: #fff;
-  --ink: #342c35;
-  --muted: #655b66;
+  --ink: #282529;
+  --muted: #635e63;
   --surface: #fff;
-  --line: #eadfe8;
-  --hover: #fceff6;
-  --accent: #70435a;
-  --selected: #fae6f1;
-  --focus: #ad5b84;
-  --corner: #f9e1ef;
-  --catalog-raised: #fdf7fa;
-  --catalog-accent-fill: #f9cee4;
-  --catalog-accent-line: #cc92b0;
-  --float-shadow: 0 3px 12px #7b44600a;
+  --line: #e9e3e7;
+  --hover: #f7f2f5;
+  --accent: #794963;
+  --selected: #fbe9f2;
+  --focus: #a34f79;
+  --catalog-raised: #faf8f9;
+  --catalog-accent-fill: #f8cee2;
+  --catalog-accent-line: #d68bad;
+  --float-shadow: 0 2px 8px #38263410;
   --content-width: 1080px;
-  --serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
   --sans: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
@@ -31,11 +29,10 @@
   --accent: #f0c1d2;
   --selected: #373037;
   --focus: #e4a9c0;
-  --corner: #3b2937;
   --catalog-raised: #29262a;
   --catalog-accent-fill: #f2bed0;
-  --catalog-accent-line: #bb839a;
-  --float-shadow: 0 3px 12px #0b080e24;
+  --catalog-accent-line: #b8879c;
+  --float-shadow: 0 2px 8px #0b080e24;
 }
 
 * {
@@ -65,38 +62,36 @@ a {
   margin-inline: auto;
 }
 
+/* 页头与目录呼应，用细分隔线及浅粉色标记当前分类。 */
 .site-head {
-  padding-top: 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 
 .masthead {
   display: grid;
+  min-height: 66px;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
 
-.brand,
-.site-nav,
 .theme-toggle {
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: var(--float-shadow);
 }
 
 .brand {
   display: flex;
   align-items: center;
   justify-self: start;
-  gap: 7px;
-  padding: 5px 12px 5px 5px;
-  border-radius: 28px;
+  gap: 8px;
+  border-radius: 11px;
   font: 700 21px/1 Georgia, serif;
   white-space: nowrap;
 }
 
-.brand-mark,
-.intro-mark {
+.brand-mark {
   display: grid;
   flex: none;
   place-items: center;
@@ -105,29 +100,27 @@ a {
 }
 
 .brand-mark {
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
 }
 
 .site-nav {
   display: flex;
   justify-self: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 28px;
+  gap: 6px;
 }
 
 .site-nav a {
   display: flex;
-  min-height: 34px;
+  min-height: 40px;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding-inline: 15px;
+  padding-inline: 16px;
   color: var(--muted);
   border-radius: 20px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -137,7 +130,7 @@ a {
   background: var(--hover);
 }
 
-.site-nav a[aria-current='page'] {
+.site-nav a[aria-current] {
   color: var(--accent);
   background: var(--selected);
 }
@@ -154,40 +147,15 @@ a {
   cursor: pointer;
 }
 
-.catalog-intro {
-  display: grid;
-  gap: 12px;
-  margin-block: 18px;
-  padding: 18px 20px;
-  background: radial-gradient(ellipse at top right, var(--corner), transparent 58%), var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-}
-
-.intro-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.intro-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-}
-
-.catalog-intro h1 {
-  margin: 0;
-  font: 700 clamp(24px, 3vw, 34px) / 1.22 var(--serif);
-}
-
-.catalog-intro p {
-  margin: 0;
-  color: var(--muted);
+.catalog-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  vertical-align: middle;
 }
 
 /* 窄屏缩减页头间距，保留两类导航和主题按钮的触控区域。 */
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .wrap {
     width: calc(100% - 26px);
   }
@@ -196,16 +164,21 @@ a {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
   }
+}
 
+@media (max-width: 450px) {
+  .masthead {
+    gap: 5px;
+  }
   .brand {
     gap: 5px;
-    padding: 4px 8px 4px 4px;
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .brand-mark {
-    width: 26px;
-    height: 26px;
+    width: 25px;
+    height: 25px;
+    border-radius: 8px;
   }
 
   .site-nav {
@@ -213,15 +186,15 @@ a {
   }
 
   .site-nav a {
-    min-height: 36px;
-    padding-inline: 10px;
+    padding-inline: 9px;
   }
 
   .site-nav svg {
     display: none;
   }
 
-  .catalog-intro {
-    padding-inline: 16px;
+  .theme-toggle {
+    width: 38px;
+    height: 38px;
   }
 }

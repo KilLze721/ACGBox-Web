@@ -1,0 +1,384 @@
+/* 在桌面保留刊物式的封面、正文和关联栏；关联栏没有资料时让正文自然占满。 */
+.work-detail {
+  margin-bottom: 26px;
+  font-size: 13px;
+}
+
+.work-detail :is(h1, h2, p, dl, dd) {
+  margin: 0;
+}
+
+.detail-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 18px 0 13px;
+}
+
+.detail-nav > span {
+  padding-inline-start: 10px;
+  color: var(--muted);
+  border-inline-start: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.detail-back,
+.detail-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.detail-back {
+  min-height: 37px;
+  font-weight: 600;
+}
+
+.detail-action {
+  min-height: 32px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+:is(.detail-back, .detail-action, .detail-tags a, .detail-external-link, .detail-series-link):hover {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.detail-layout {
+  display: grid;
+  grid-template: "hero rail" auto "series rail" 1fr / minmax(0, 1fr) minmax(245px, 27%);
+  align-items: start;
+  gap: 20px 28px;
+}
+
+.detail-layout:not(:has(.detail-rail)) {
+  grid-template: "hero" auto "series" auto / minmax(0, 1fr);
+}
+
+.detail-hero {
+  grid-area: hero;
+  display: grid;
+  grid-template: "poster heading" auto "poster facts" auto "poster summary" 1fr /
+    clamp(158px, 17vw, 220px) minmax(0, 1fr);
+  align-items: start;
+  gap: 13px 22px;
+}
+
+.detail-heading {
+  grid-area: heading;
+  overflow-wrap: anywhere;
+}
+
+.detail-heading-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--muted);
+}
+
+.detail-heading h1,
+.detail-state h1 {
+  font: 650 26px/1.3 var(--sans);
+}
+
+.detail-heading .detail-alias,
+.detail-heading .detail-copy-status:not(:empty) {
+  margin-top: 5px;
+  color: var(--muted);
+}
+
+.detail-copy-address {
+  width: 100%;
+  margin-top: 5px;
+  padding: 5px 8px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.detail-poster {
+  grid-area: poster;
+}
+
+.detail-poster .catalog-cover {
+  border-radius: 14px;
+}
+
+.detail-facts {
+  grid-area: facts;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px 14px;
+  background: var(--catalog-raised);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.work-detail dt,
+.detail-link-heading small,
+.detail-external-link small,
+.detail-series small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-facts dd {
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+.work-detail h2 {
+  margin-bottom: 8px;
+  font: 650 16px/1.4 var(--sans);
+}
+
+.detail-summary {
+  grid-area: summary;
+  min-width: 0;
+}
+
+/* 保留原始换行，折叠时只限制可见行数。 */
+.detail-summary-copy {
+  --summary-lines: 4;
+  max-width: 44em;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.detail-summary-copy:not(.is-expanded) {
+  max-height: calc(var(--summary-lines) * 1lh);
+  overflow: hidden;
+}
+
+.detail-summary-toggle {
+  margin: 4px 0 0 -6px;
+}
+
+.detail-summary-toggle[aria-expanded='true'] .catalog-icon {
+  transform: rotate(180deg);
+}
+
+.detail-rail {
+  grid-area: rail;
+  padding-inline-start: 15px;
+  border-inline-start: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.detail-rail section + section {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.detail-credits > div {
+  display: grid;
+  grid-template-columns: minmax(58px, 32%) minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 0;
+}
+
+:is(.detail-tags, .detail-link-list, .detail-series-items) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-tags,
+.detail-link-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.detail-tags a {
+  display: block;
+  min-height: 29px;
+  padding: 4px 6px;
+  color: var(--muted);
+  border-radius: 6px;
+}
+
+.detail-tags a::before {
+  margin-inline-end: 3px;
+  content: '#';
+}
+
+.detail-link-heading {
+  justify-content: space-between;
+}
+
+.detail-link-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.detail-external-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 4px;
+  border-radius: 6px;
+}
+
+.detail-external-link small,
+.detail-series-link :is(strong, small) {
+  display: block;
+}
+
+.detail-series {
+  grid-area: series;
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.detail-series > p {
+  color: var(--muted);
+}
+
+.detail-series-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+  margin-top: 7px;
+}
+
+.detail-series-items > :only-child {
+  grid-column: 1 / -1;
+}
+
+.detail-series-link {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 3px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.detail-series-link .catalog-cover-empty {
+  font-size: 0;
+}
+
+.detail-series-link .catalog-cover-empty::after {
+  width: 10px;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+
+.detail-state {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 9px;
+  min-height: 155px;
+  padding: 20px;
+}
+
+.detail-state p {
+  color: var(--muted);
+}
+
+.detail-state progress {
+  width: 96px;
+  height: 7px;
+  accent-color: var(--catalog-accent-line);
+}
+
+/* 平板将关联资料移到正文下方，手机简介另起整行。 */
+@media (max-width: 850px) {
+  .detail-layout,
+  .detail-layout:not(:has(.detail-rail)) {
+    grid-template: "hero" "rail" "series" / minmax(0, 1fr);
+  }
+
+  .detail-layout:not(:has(.detail-rail)) {
+    grid-template-areas: "hero" "series";
+  }
+
+  .detail-hero {
+    grid-template-columns: 162px minmax(0, 1fr);
+  }
+
+  .detail-rail {
+    padding: 14px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .detail-summary-copy {
+    --summary-lines: 3;
+  }
+}
+
+@media (max-width: 720px) {
+  .detail-hero {
+    grid-template: "poster heading" auto "poster facts" minmax(0, 1fr) "summary summary" auto /
+      clamp(118px, 23vw, 156px) minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+
+  .detail-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(100%, 28rem);
+    gap: 7px 12px;
+    padding: 10px;
+  }
+}
+
+@media (max-width: 450px) {
+  .detail-nav {
+    margin: 9px 0 7px;
+  }
+
+  .detail-hero {
+    grid-template-columns: clamp(90px, 30vw, 122px) minmax(0, 1fr);
+    gap: 9px 12px;
+  }
+
+  .detail-poster .catalog-cover {
+    border-radius: 11px;
+  }
+
+  .detail-heading h1 {
+    font-size: 22px;
+  }
+
+  .detail-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+    padding: 8px 9px;
+  }
+
+  .detail-facts dt {
+    font-size: 11px;
+  }
+
+  .detail-series-items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

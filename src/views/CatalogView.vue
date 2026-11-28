@@ -7,6 +7,7 @@ import { catalogRequestQuery, catalogRouteQuery, readCatalogQuery } from '@/cata
 import type { CatalogQuery, CatalogSort } from '@/catalogQuery'
 import CatalogFilters from '@/components/CatalogFilters.vue'
 import CatalogWorkRow from '@/components/CatalogWorkRow.vue'
+import CatalogIcon from '@/components/CatalogIcon.vue'
 import '@/assets/catalog.css'
 
 const props = defineProps<{ kind: CatalogKind }>()
@@ -35,7 +36,7 @@ const typeLabel = computed(() => props.kind === 'anime' ? '放送类型' : '书�
 const statusLabel = computed(() => props.kind === 'anime' ? '放送状态' : '连载状态')
 const workType = computed(() => props.kind === 'anime' ? filters.value?.broadcastTypes : filters.value?.bookTypes)
 const applied = computed(() => {
-  const { keyword, typeId, adaptationTypeId, status, year, tagIds } = query.value
+  const { keyword, typeId, adaptationTypeId, status, regionId, year, tagIds } = query.value
   const chips: { key: string; label: string; clear: Partial<CatalogQuery> }[] = []
   if (keyword) chips.push({ key: 'keyword', label: keyword, clear: { keyword: '' } })
   if (typeId !== undefined)
@@ -44,6 +45,8 @@ const applied = computed(() => {
     chips.push({ key: 'adaptation', label: filters.value?.adaptationTypes.find(({ id }) => id === adaptationTypeId)?.name ?? '改编类型', clear: { adaptationTypeId: undefined } })
   if (status !== undefined)
     chips.push({ key: 'status', label: filters.value?.statuses.find(({ id }) => id === status)?.name ?? statusLabel.value, clear: { status: undefined } })
+  if (regionId !== undefined)
+    chips.push({ key: 'region', label: filters.value?.regions?.find(({ id }) => id === regionId)?.name ?? '已选地区', clear: { regionId: undefined } })
   if (year) chips.push({ key: 'year', label: year === 'UNKNOWN' ? '年份未知' : `${year} 年`, clear: { year: '' } })
   for (const id of tagIds)
     chips.push({ key: `tag-${id}`, label: filters.value?.tags.find((tag) => tag.id === id)?.name ?? '已选标签', clear: { tagIds: tagIds.filter((tag) => tag !== id) } })
@@ -153,18 +156,7 @@ function workStatus(status: number) {
 
 <template>
   <section class="catalog-intro" aria-labelledby="catalog-title">
-    <div class="intro-title">
-      <span class="intro-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <template v-if="kind === 'anime'">
-            <rect x="3.5" y="5.5" width="17" height="12" rx="2" />
-            <path d="M9 21h6m-4.5-12 4 2.5-4 2.5z" />
-          </template>
-          <path v-else d="M12 6.5a8 8 0 0 0-8.5-1v13a8 8 0 0 1 8.5 1 8 8 0 0 1 8.5-1v-13a8 8 0 0 0-8.5 1Zm0 0v13" />
-        </svg>
-      </span>
-      <h1 id="catalog-title">{{ kind === 'anime' ? '动画查询' : '书籍查询' }}</h1>
-    </div>
+    <h1 id="catalog-title">{{ kind === 'anime' ? '动画查询' : '书籍查询' }}</h1>
     <form class="catalog-search" role="search" aria-label="作品搜索" @submit.prevent="changeQuery({ keyword: keyword.trim() })">
       <label class="catalog-search-field">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -225,7 +217,7 @@ function workStatus(status: number) {
           type="button"
           :aria-label="`移除条件 ${chip.label}`"
           @click="changeQuery(chip.clear)"
-        >{{ chip.label }} <span aria-hidden="true">×</span></button>
+        >{{ chip.label }} <CatalogIcon name="close" /></button>
       </div>
       <div v-if="listLoading" class="catalog-state" role="status">正在读取作品…</div>
       <div v-else-if="listError" class="catalog-state">
@@ -255,7 +247,7 @@ function workStatus(status: number) {
             aria-label="上一页"
             :disabled="page.pageNum <= 1 || changingPage"
             @click="goToPage(page.pageNum - 1)"
-          >‹</button>
+          ><CatalogIcon name="left" /></button>
           <template v-for="number in pageNumbers" :key="number">
             <button
               v-if="typeof number === 'number'"
@@ -274,7 +266,7 @@ function workStatus(status: number) {
             aria-label="下一页"
             :disabled="page.pageNum >= page.pages || changingPage"
             @click="goToPage(page.pageNum + 1)"
-          >›</button>
+          ><CatalogIcon name="right" /></button>
           <!-- 单个页码输入框使用表单的原生回车提交。 -->
           <form class="catalog-page-jump" @submit.prevent="submitPageJump">
             <label class="catalog-page-jump-label">
