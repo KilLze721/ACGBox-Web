@@ -273,16 +273,21 @@
     .login-body h2 { font-size:22px }
     /* 程序聚焦标题仅用于播报分支切换，可操作控件仍保留键盘焦点描边。 */
     .login-body h2:focus-visible { outline:none }
-    .login-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:4px; margin:17px 0; border:1px solid var(--line); border-radius:11px; background:var(--raised) }
-    .login-tab { min-height:38px; padding:4px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--muted); font-weight:500 }
+    /* 页签只用短色线和文字颜色标识选中；键盘焦点留在页签内部。 */
+    .login-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:15px 0 18px; border-bottom:1px solid var(--line) }
+    .login-tab { position:relative; min-height:44px; padding:4px 6px 7px; border:0; border-radius:7px 7px 0 0; background:transparent; color:var(--muted); font-weight:500 }
     .login-tab:hover { background:var(--hover) }
-    .login-tab[aria-selected=true] { border-color:var(--accent-line); background:var(--selected); color:var(--lilac) }
+    .login-tab:focus-visible { outline-offset:-3px }
+    .login-tab[aria-selected=true] { color:var(--lilac) }
+    .login-tab[aria-selected=true]::after { content:""; position:absolute; inset:auto 0 -1px; width:24px; height:2px; margin-inline:auto; border-radius:2px; background:currentColor }
     .login-fields,.login-field { display:grid; gap:5px; min-width:0 }
     .login-fields { gap:13px }
     .login-field label { font-size:13px; font-weight:600 }
     .login-field input { width:100%; min-width:0; min-height:43px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--surface); color:var(--ink); font-size:16px }
     .login-field input::placeholder { color:var(--muted); font-size:13px }
     .login-field input[aria-invalid=true] { border-color:var(--focus) }
+    /* 焦点描边贴合输入框边缘，避免外圈与原边框形成双线。 */
+    .login-field input:focus { border-color:var(--focus); outline:2px solid var(--focus); outline-offset:-2px }
     .login-input-action { display:flex; align-items:center; gap:7px; min-width:0 }
     .login-input-action input { flex:1 }
     .login-eye { width:39px; border:1px solid var(--line) }
