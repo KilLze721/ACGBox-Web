@@ -261,6 +261,46 @@
     .personal-dialog p { margin-top:6px; color:var(--muted) }
     .modal-actions { justify-content:flex-end; margin-top:15px }
     .modal-actions .primary:disabled { opacity:.55; cursor:not-allowed }
+    /* 登录弹窗保留可滚动内容与常驻关闭入口，复用站内日夜主题变量。 */
+    .login-dialog { width:min(438px,calc(100% - 24px)); padding:0; overscroll-behavior:contain; box-shadow:var(--float-shadow) }
+    .login-dialog::backdrop { background:#20141b65 }
+    .login-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 22px; border-bottom:1px solid var(--line); background:var(--surface) }
+    .login-brand { display:flex; align-items:center; gap:8px; font:700 17px/1 Georgia,serif }
+    .login-brand .brand-mark { width:29px; height:29px; border-radius:8px }
+    .login-close,.login-eye { display:grid; place-items:center; width:42px; height:42px; flex:none; padding:0; border:0; border-radius:8px; background:transparent; color:var(--muted) }
+    .login-close:hover,.login-eye:hover { background:var(--hover); color:var(--lilac) }
+    .login-body { padding:19px 22px 22px }
+    .login-body h2 { font-size:22px }
+    /* 程序聚焦标题仅用于播报分支切换，可操作控件仍保留键盘焦点描边。 */
+    .login-body h2:focus-visible { outline:none }
+    .login-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:4px; margin:17px 0; border:1px solid var(--line); border-radius:11px; background:var(--raised) }
+    .login-tab { min-height:38px; padding:4px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--muted); font-weight:500 }
+    .login-tab:hover { background:var(--hover) }
+    .login-tab[aria-selected=true] { border-color:var(--accent-line); background:var(--selected); color:var(--lilac) }
+    .login-fields,.login-field { display:grid; gap:5px; min-width:0 }
+    .login-fields { gap:13px }
+    .login-field label { font-size:13px; font-weight:600 }
+    .login-field input { width:100%; min-width:0; min-height:43px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--surface); color:var(--ink); font-size:16px }
+    .login-field input::placeholder { color:var(--muted); font-size:13px }
+    .login-field input[aria-invalid=true] { border-color:var(--focus) }
+    .login-input-action { display:flex; align-items:center; gap:7px; min-width:0 }
+    .login-input-action input { flex:1 }
+    .login-eye { width:39px; border:1px solid var(--line) }
+    .login-dialog p.login-error { margin:0; color:var(--lilac); font-size:12px }
+    .login-dialog p.login-error:empty,.login-dialog p.login-code-note:empty { margin:0 }
+    .login-code-note { font-size:12px }
+    .login-send { min-height:43px; flex:none; font-size:12px; white-space:nowrap }
+    .login-send:disabled { opacity:.67; cursor:not-allowed }
+    .login-submit { width:100%; min-height:43px; margin-top:14px }
+    .login-submit:disabled { opacity:.68; cursor:wait }
+    .login-demo { margin-top:15px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--raised); font-size:12px; overflow-wrap:anywhere }
+    .login-demo p { margin-top:3px }
+    .login-register .modal-actions { justify-content:space-between }
+    .login-notification:not(:empty) { position:fixed; z-index:3; inset:auto 14px max(14px,env(safe-area-inset-bottom)) auto; max-width:calc(100% - 28px); padding:9px 13px; border:1px solid var(--accent-line); border-radius:10px; background:var(--surface); color:var(--ink); box-shadow:var(--float-shadow) }
+    @media (max-width:450px) {
+      .login-head { padding:8px 15px }
+      .login-body { padding:15px }
+    }
     /* 原生单选组提供方向键操作，窄栏空间不足时排成两行。 */
     .score-field { border:0; padding:0; margin:5px 0 0; min-width:0 }
     .score-options { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:1px }
@@ -380,6 +420,9 @@
     <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.4"/></symbol>
+    <symbol id="icon-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10 6.2a10.7 10.7 0 0 1 2-.2c6 0 9.5 6 9.5 6a14 14 0 0 1-3 3.3M6.1 8.1A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.4 0 2.7-.3 3.8-.8"/></symbol>
     <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
     <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9m9 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5"/></symbol>
     <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.8 8.8c0 4-8.8 9.7-8.8 9.7S3.2 12.8 3.2 8.8a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></symbol>
@@ -459,15 +502,71 @@
     </div>
     <div id="mine-view"></div>
   </dialog>
-  <dialog class="personal-dialog glass" id="login-dialog" aria-labelledby="login-title">
-    <h2 id="login-title">先登录，再记录喜欢的作品</h2>
-    <p id="login-context"></p>
-    <p>仅用于演示，数据保存在当前浏览器，不需要账号或密码。</p>
-    <form method="dialog" class="modal-actions">
-      <button type="submit" class="quiet" autofocus>暂不登录</button>
-      <button type="button" class="primary" id="demo-login">演示登录</button>
-    </form>
+  <dialog class="personal-dialog glass login-dialog" id="login-dialog" aria-labelledby="login-title" aria-describedby="login-context">
+    <div class="login-head">
+      <div class="login-brand"><span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-mail"/></svg></span>ACGBox</div>
+      <button class="login-close" id="login-close" type="button" aria-label="关闭登录"><svg class="ui-icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
+    <div class="login-body">
+      <h2 id="login-title" tabindex="-1">登录公开资料库</h2>
+      <p id="login-context"></p>
+      <div id="login-entry">
+        <div class="login-tabs" id="login-tabs" role="tablist" aria-label="邮箱登录方式">
+          <button class="login-tab" id="login-tab-password" type="button" role="tab" data-login-mode="password" aria-selected="true" aria-controls="login-panel">邮箱密码</button>
+          <button class="login-tab" id="login-tab-code" type="button" role="tab" data-login-mode="code" aria-selected="false" aria-controls="login-panel" tabindex="-1">邮箱验证码</button>
+        </div>
+        <div id="login-panel" role="tabpanel" aria-labelledby="login-tab-password">
+          <form id="login-form" novalidate autocomplete="off">
+            <div class="login-fields">
+              <div class="login-field">
+                <label for="login-email">邮箱</label>
+                <div class="login-input-action">
+                  <input id="login-email" type="email" maxlength="254" spellcheck="false" autocapitalize="none" placeholder="请输入示例邮箱" aria-describedby="login-email-error" required>
+                  <button class="quiet login-send" id="login-send" type="button" hidden>获取验证码</button>
+                </div>
+                <p class="login-error" id="login-email-error" role="status"></p>
+                <p class="login-code-note" id="login-code-note" role="status" hidden></p>
+              </div>
+              <div class="login-field" id="login-password-field">
+                <label for="login-password">密码</label>
+                <div class="login-input-action">
+                  <input id="login-password" type="password" maxlength="72" placeholder="请输入演示密码" aria-describedby="login-secret-error" required>
+                  <button class="login-eye" id="login-eye" type="button" aria-label="显示密码"><svg class="ui-icon" aria-hidden="true"><use href="#icon-eye"/></svg></button>
+                </div>
+              </div>
+              <div class="login-field" id="login-code-field" hidden>
+                <label for="login-code">验证码</label>
+                <input id="login-code" type="text" inputmode="numeric" maxlength="6" spellcheck="false" placeholder="输入 6 位演示验证码" aria-describedby="login-secret-error" required disabled>
+              </div>
+            </div>
+            <p class="login-error" id="login-secret-error" role="status"></p>
+            <button class="primary login-submit" type="submit" id="demo-login">登录</button>
+            <p class="login-code-note" id="login-registration-hint" hidden>新邮箱验证后可进入注册演示。</p>
+          </form>
+          <aside class="login-demo" aria-label="虚构示例凭据">
+            <strong>仅用示例资料体验</strong>
+            <p>演示账号：reader@example.com</p>
+            <p id="login-password-example">演示密码：ACGBox-demo-26</p>
+            <div id="login-code-example" hidden>
+              <p>验证码：314159</p>
+              <p>注册示例：new-reader@example.com</p>
+              <p>发送失败示例：retry@example.com（首次失败）</p>
+            </div>
+            <p>请勿填写真实资料。表单不会留存，也不会发送网络请求。</p>
+          </aside>
+        </div>
+      </div>
+      <section class="login-register" id="login-register" hidden>
+        <p id="login-register-email"></p>
+        <p>演示验证码已通过。确认后仅进入当前浏览器的演示会话，不会创建真实账号。</p>
+        <div class="modal-actions">
+          <button class="quiet" id="login-register-back" type="button">返回登录</button>
+          <button class="primary" id="login-register-confirm" type="button">确认创建（演示）</button>
+        </div>
+      </section>
+    </div>
   </dialog>
+  <div class="login-notification" id="login-notification" role="status"></div>
   <script>
     const $ = id => document.getElementById(id);
     // 动态控件引用内联图标；可访问名称来自按钮文字或 aria-label。
@@ -659,6 +758,10 @@
     let activeMine;
     let returningToRecords;
     let pendingAction;
+    // 仅用于离线评审：不保存输入、不发送邮件，短倒计时便于重发和过期验收。
+    const loginExamples = {reader:'reader@example.com', fresh:'new-reader@example.com', retry:'retry@example.com', password:'ACGBox-demo-26', code:'314159'};
+    const loginDialog = $('login-dialog');
+    const loginState = {mode:'password', busy:'', timer:0, clock:0, request:null, failedOnce:false, failedFor:'', completion:'', noticeTimer:0};
     const normalize = text => text.trim().normalize('NFKC').toLocaleLowerCase();
     const collator = new Intl.Collator('zh-CN');
     const decadeFor = year => Math.floor(Number(year) / 10) * 10;
@@ -1080,10 +1183,115 @@
     }
 
     function showLogin(action) {
-      pendingAction = action;
-      $('login-context').textContent = action.type === 'comment-login' ? '演示登录后可以在这部作品下写评论。'
-        : action.type === 'detail-login' ? '演示登录后可以收藏这部作品，收藏后即可打分。' : '演示登录后可通过头像查看收藏和评分记录。';
-      $('login-dialog').showModal();
+      if (loginDialog.open) return;
+      pendingAction = {...action,origin:location.hash};
+      loginState.completion = '';
+      loginState.request = null;
+      loginState.failedOnce = false;
+      loginState.failedFor = '';
+      $('login-notification').textContent = '';
+      $('login-form').reset();
+      setLoginMode('password');
+      $('login-context').textContent = action.type === 'comment-login' ? '登录演示后，可以在这部作品下写评论。'
+        : action.type === 'detail-login' ? '登录演示后，可以收藏这部作品；收藏后可评分。' : '登录演示后，可记录收藏和评分。';
+      loginDialog.showModal();
+      $('login-title').focus();
+      loginState.clock = setInterval(syncLoginControls,250);
+    }
+
+    const loginEmail = () => $('login-email').value.trim().toLowerCase();
+
+    function loginFieldError(input,message = '') {
+      $(input.id === 'login-email' ? 'login-email-error' : 'login-secret-error').textContent = message;
+      if (message) {
+        input.setAttribute('aria-invalid','true');
+        input.focus();
+      } else input.removeAttribute('aria-invalid');
+    }
+
+    function validateLoginEmail() {
+      const input = $('login-email');
+      const email = loginEmail();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        loginFieldError(input,email ? '请输入正确的邮箱格式。' : '请输入示例邮箱。');
+        return '';
+      }
+      return email;
+    }
+
+    function showLoginPassword(show) {
+      $('login-password').type = show ? 'text' : 'password';
+      $('login-eye').setAttribute('aria-label',show ? '隐藏密码' : '显示密码');
+      $('login-eye').innerHTML = uiIcon(show ? 'eye-off' : 'eye');
+    }
+
+    // 共享邮箱字段；切换方式时清除错误、密码和验证码，同时保留当前邮箱的倒计时。
+    function setLoginMode(mode) {
+      clearTimeout(loginState.timer);
+      loginState.mode = mode;
+      loginState.busy = '';
+      const useCode = mode === 'code';
+      $('login-entry').hidden = false;
+      $('login-register').hidden = true;
+      $('login-context').hidden = false;
+      $('login-title').textContent = '登录公开资料库';
+      for (const tab of $('login-tabs').querySelectorAll('[role=tab]')) {
+        const selected = tab.dataset.loginMode === mode;
+        tab.setAttribute('aria-selected',String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      }
+      $('login-panel').setAttribute('aria-labelledby','login-tab-' + mode);
+      for (const id of ['login-send','login-code-field','login-code-example','login-code-note','login-registration-hint']) $(id).hidden = !useCode;
+      for (const id of ['login-password-field','login-password-example']) $(id).hidden = useCode;
+      $('login-code').disabled = !useCode;
+      $('login-password').disabled = useCode;
+      for (const id of ['login-password','login-code']) $(id).value = '';
+      for (const id of ['login-email','login-password','login-code']) loginFieldError($(id));
+      $('login-code-note').textContent = useCode && loginState.request?.email === loginEmail() ? '演示验证码已就绪。请使用下方示例验证码。' : '';
+      showLoginPassword(false);
+      syncLoginControls();
+    }
+
+    function syncLoginControls() {
+      const {busy,mode,request} = loginState;
+      const remaining = mode === 'code' && request?.email === loginEmail()
+        ? Math.max(0,Math.ceil((request.resendAt - Date.now()) / 1000)) : 0;
+      const send = $('login-send');
+      const matching = Boolean(request && request.email === loginEmail());
+      const label = busy === 'send' ? '演示发送中…' : remaining ? remaining + ' 秒后重发'
+        : matching ? '重新获取' : loginState.failedFor && loginState.failedFor === loginEmail() ? '重试发送' : '获取验证码';
+      if (send.textContent !== label) send.textContent = label;
+      send.disabled = Boolean(busy) || remaining > 0;
+      for (const id of ['login-email','login-password','login-code']) $(id).readOnly = Boolean(busy);
+      $('demo-login').disabled = Boolean(busy);
+      const submit = $('demo-login');
+      const submitLabel = busy === 'login' ? '登录校验中…' : '登录';
+      if (submit.textContent !== submitLabel) submit.textContent = submitLabel;
+      $('login-register-back').disabled = busy === 'register';
+      $('login-register-confirm').disabled = busy === 'register';
+      const confirm = $('login-register-confirm');
+      const confirmLabel = busy === 'register' ? '正在确认…' : '确认创建（演示）';
+      if (confirm.textContent !== confirmLabel) confirm.textContent = confirmLabel;
+    }
+
+    function simulateLoginAction(kind,callback) {
+      loginState.busy = kind;
+      syncLoginControls();
+      loginState.timer = setTimeout(() => {
+        loginState.busy = '';
+        if (!loginDialog.open) return;
+        syncLoginControls();
+        callback();
+      },650);
+    }
+
+    function finishDemoLogin(registered = false) {
+      personal.signedIn = true;
+      savePersonal();
+      loginState.completion = registered ? '注册演示完成，已进入演示会话。' : '已进入演示会话。';
+      loginDialog.close();
+      syncAvatar();
+      syncDetailActions();
     }
 
     function option(key,value,label,active,accessibleLabel) {
@@ -1266,7 +1474,7 @@
     const accountMenu = $('account-menu');
     const accountAvatar = $('account-avatar');
     accountAvatar.addEventListener('click', () => {
-      if (!personal.signedIn) showLogin({type:'account'});
+      if (!personal.signedIn) showLogin({type:'account',trigger:accountAvatar});
     });
     accountMenu.addEventListener('toggle', () => {
       if (personal.signedIn) accountAvatar.setAttribute('aria-expanded',String(accountMenu.matches(':popover-open')));
@@ -1306,7 +1514,7 @@
         const type = button.dataset.personal;
         const key = button.closest('[data-work-key]')?.dataset.workKey;
         if (type === 'clear-rating' && !canRate(key)) return;
-        if (!personal.signedIn) showLogin({type});
+        if (!personal.signedIn) showLogin({type,trigger:button});
         else if (type === 'favorite') saveFavorite(key,button.dataset.favoriteState);
         else if (type === 'remove-favorite') {
           saveFavorite(key);
@@ -1342,15 +1550,118 @@
       history.pushState({catalogOrigin,recordOrigin}, '', link.hash);
       restore();
     });
-    $('demo-login').addEventListener('click', () => {
-      const {type} = pendingAction;
-      personal.signedIn = true;
-      savePersonal();
-      $('login-dialog').close();
-      syncAvatar();
-      syncDetailActions();
-      if (type === 'comment-login') $('comment-text').focus();
-      if (type === 'detail-login') $('detail-view').querySelector('[data-favorite-state]').focus();
+    // 登录方式支持鼠标选择与方向键切换；关闭时清空本次输入和计时器。
+    $('login-tabs').addEventListener('click', event => {
+      const tab = event.target.closest('[data-login-mode]');
+      if (tab && tab.dataset.loginMode !== loginState.mode) setLoginMode(tab.dataset.loginMode);
+    });
+    $('login-tabs').addEventListener('keydown', event => {
+      if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const mode = event.key === 'Home' ? 'password' : event.key === 'End' ? 'code' : loginState.mode === 'password' ? 'code' : 'password';
+      if (mode !== loginState.mode) setLoginMode(mode);
+      $('login-tab-' + mode).focus();
+    });
+    $('login-close').addEventListener('click', () => loginDialog.close());
+    loginDialog.addEventListener('close', () => {
+      if (loginDialog.open) return;
+      clearTimeout(loginState.timer);
+      clearInterval(loginState.clock);
+      const action = pendingAction;
+      pendingAction = null;
+      const message = loginState.completion;
+      loginState.completion = '';
+      loginState.request = null;
+      $('login-form').reset();
+      $('login-register-email').textContent = '';
+      setLoginMode('password');
+      if (!action || location.hash !== action.origin) return;
+      if (message) {
+        clearTimeout(loginState.noticeTimer);
+        $('login-notification').textContent = message;
+        loginState.noticeTimer = setTimeout(() => { $('login-notification').textContent = ''; },3800);
+      }
+      const next = message && (action.type === 'comment-login' ? $('comment-text')
+        : action.type === 'detail-login' ? $('detail-view').querySelector('[data-favorite-state]') : null);
+      (next || action.trigger)?.focus({preventScroll:true});
+    });
+    $('login-eye').addEventListener('click', () => showLoginPassword($('login-password').type === 'password'));
+    $('login-form').addEventListener('input', event => {
+      loginFieldError(event.target);
+      if (event.target.id === 'login-email') {
+        $('login-code').value = '';
+        loginFieldError($('login-code'));
+        $('login-code-note').textContent = '';
+        syncLoginControls();
+      }
+    });
+    $('login-send').addEventListener('click', () => {
+      const email = validateLoginEmail();
+      if (!email || loginState.busy || $('login-send').disabled) return;
+      const {reader,fresh,retry} = loginExamples;
+      if (![reader,fresh,retry].includes(email)) {
+        loginFieldError($('login-email'),'原型只接受下方的虚构示例邮箱。');
+        return;
+      }
+      $('login-code').value = '';
+      loginFieldError($('login-code'));
+      $('login-code-note').textContent = '';
+      simulateLoginAction('send',() => {
+        if (email === retry && !loginState.failedOnce) {
+          loginState.failedOnce = true;
+          loginState.failedFor = email;
+          $('login-code-note').textContent = '演示发送失败，请重试。';
+          $('login-send').focus();
+        } else {
+          loginState.failedFor = '';
+          loginState.request = {email,resendAt:Date.now() + 8000,expiresAt:Date.now() + 45000};
+          $('login-code-note').textContent = '演示验证码已就绪，45 秒内有效。不会发送真实邮件。';
+          $('login-code').focus();
+        }
+        syncLoginControls();
+      });
+    });
+    $('login-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (loginState.busy) return;
+      const email = validateLoginEmail();
+      if (!email) return;
+      const useCode = loginState.mode === 'code';
+      const input = $(useCode ? 'login-code' : 'login-password');
+      const secret = input.value;
+      if (!secret || (useCode && !/^\d{6}$/.test(secret))) {
+        loginFieldError(input,useCode ? '请输入 6 位演示验证码。' : '请输入演示密码。');
+        return;
+      }
+      simulateLoginAction('login',() => {
+        if (!useCode) {
+          if (email === loginExamples.reader && secret === loginExamples.password) finishDemoLogin();
+          else loginFieldError(input,'邮箱或密码不正确，请核对示例资料。');
+          return;
+        }
+        const request = loginState.request;
+        if (request?.email !== email) loginFieldError(input,'请先为当前邮箱获取验证码。');
+        else if (Date.now() >= request.expiresAt) loginFieldError(input,'验证码已过期，请重新获取。');
+        else if (secret !== loginExamples.code) loginFieldError(input,'验证码不正确，请核对后重试。');
+        else if (email !== loginExamples.fresh) finishDemoLogin();
+        else {
+          // 新邮箱需明确确认；不会创建真实账号，也不会记录本次邮箱。
+          input.value = '';
+          $('login-entry').hidden = true;
+          $('login-context').hidden = true;
+          $('login-register').hidden = false;
+          $('login-register-email').textContent = email;
+          $('login-title').textContent = '注册演示';
+          $('login-title').focus();
+        }
+      });
+    });
+    $('login-register-back').addEventListener('click', () => {
+      setLoginMode('code');
+      $('login-tab-code').focus();
+    });
+    $('login-register-confirm').addEventListener('click', () => {
+      if (!loginState.busy) simulateLoginAction('register',() => finishDemoLogin(true));
     });
     $('detail-view').addEventListener('click', event => {
       const copy = event.target.closest('[data-copy-work]');
