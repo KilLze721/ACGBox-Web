@@ -56,8 +56,10 @@ const facts = computed(() => {
   const work = detail.value
   if (!work) return []
   const status = statuses[kind.value][work.status] || '状态未知'
+  // 日期缺失时保留字段，与目录统一显示「日期未知」。
+  const date = (anime.value ? work.airDate : work.publishDate) || '日期未知'
   const fields: [string, string | number | null | undefined][] = [
-    anime.value ? ['放送日期', work.airDate] : ['首次发表', work.publishDate],
+    [anime.value ? '放送日期' : '首次发表', date],
     anime.value ? ['放送状态', status] : ['连载状态', status],
     anime.value ? ['放送类型', work.broadcastType?.name] : ['书籍类型', work.bookType?.name],
     ['改编类型', work.adaptationType?.name],
