@@ -1,0 +1,418 @@
+<script setup lang="ts">
+/**
+ * 公开站邮箱登录弹窗：密码与验证码共用邮箱字段，未登录也能关闭并继续浏览。
+ * 切换页签、修改邮箱或关闭时中止未完成的请求，避免旧响应改写当前表单或触发登录。
+ */
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { loginWithCode, loginWithPassword, sendLoginCode } from '@/api/session'
+import CatalogIcon from '@/components/CatalogIcon.vue'
+import { usePublicSession } from '@/stores/session'
+
+type LoginMode = 'password' | 'code'
+
+const props = defineProps<{ open: boolean }>()
+const emit = defineEmits<{ 'update:open': [open: boolean]; 'signed-in': [] }>()
+
+const session = usePublicSession()
+// 服务端限制同一账号 60 秒重发、验证码 5 分钟有效，此处只做界面提示与冷却。
+const resendCooldown = 60_000
+const codeValidMinutes = 5
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const dialog = ref<HTMLDialogElement>()
+const title = ref<HTMLHeadingElement>()
+const emailInput = ref<HTMLInputElement>()
+const passwordInput = ref<HTMLInputElement>()
+const codeInput = ref<HTMLInputElement>()
+const tabPassword = ref<HTMLButtonElement>()
+const tabCode = ref<HTMLButtonElement>()
+
+const mode = ref<LoginMode>('password')
+const email = ref('')
+const password = ref('')
+const code = ref('')
+const passwordVisible = ref(false)
+const emailError = ref('')
+const secretError = ref('')
+const requestError = ref('')
+const notice = ref('')
+const submitting = ref(false)
+const sending = ref(false)
+const now = ref(Date.now())
+// 冷却结束时间与收到验证码的邮箱，关闭后重新打开同一邮箱仍能继续倒计时。
+const resendAt = ref(0)
+const codeEmail = ref('')
+
+let returnFocus: HTMLElement | null = null
+let clock: number | undefined
+let controller: AbortController | undefined
+let requestSeq = 0
+
+// 邮箱只去首尾空格并保留大小写，密码按原值提交。
+const trimmedEmail = computed(() => email.value.trim())
+const remaining = computed(() => Math.max(0, Math.ceil((resendAt.value - now.value) / 1000)))
+const sendLabel = computed(() => {
+  if (sending.value) return '发送中…'
+  if (remaining.value > 0) return `${remaining.value} 秒后重发`
+  if (codeEmail.value && codeEmail.value === trimmedEmail.value) return '重新获取'
+  return '获取验证码'
+})
+const sendDisabled = computed(() => sending.value || submitting.value || remaining.value > 0)
+const submitLabel = computed(() => submitting.value ? '登录中…' : '登录')
+
+function messageOf(error: unknown, fallback: string) {
+  return error instanceof Error && error.message.trim() ? error.message : fallback
+}
+
+function startClock() {
+  stopClock()
+  now.value = Date.now()
+  clock = window.setInterval(() => { now.value = Date.now() }, 250)
+}
+
+function stopClock() {
+  if (clock === undefined) return
+  window.clearInterval(clock)
+  clock = undefined
+}
+
+// 递增请求序号并中止旧请求，迟到的响应据此直接丢弃。
+function cancelPending() {
+  requestSeq += 1
+  controller?.abort()
+  controller = undefined
+  sending.value = false
+  submitting.value = false
+}
+
+function beginRequest() {
+  cancelPending()
+  controller = new AbortController()
+  return { seq: requestSeq, signal: controller.signal }
+}
+
+// 关窗和重新打开都清空密码与验证码，敏感值不留在组件状态里。
+function clearSecrets() {
+  password.value = ''
+  code.value = ''
+  passwordVisible.value = false
+  emailError.value = ''
+  secretError.value = ''
+  requestError.value = ''
+}
+
+// 每次打开都回到邮箱密码页签并清空上次输入，发码冷却按邮箱保留。
+function resetFields() {
+  clearSecrets()
+  mode.value = 'password'
+  email.value = ''
+  notice.value = ''
+}
+
+// 原生 close 事件只做本地收尾，不改变父组件状态；它可能异步晚于下一次打开，仍在打开时按旧事件忽略。
+function handleClose() {
+  if (dialog.value?.open) return
+  stopClock()
+  cancelPending()
+  notice.value = ''
+  clearSecrets()
+  const target = returnFocus
+  returnFocus = null
+  // 关闭后把焦点还给打开弹窗的账号入口，避免焦点落在文档开头。
+  if (target?.isConnected) target.focus()
+}
+
+// 关闭的唯一状态入口：先同步收回父组件的开关，再关闭原生弹窗。
+function requestClose() {
+  emit('update:open', false)
+  if (dialog.value?.open) dialog.value.close()
+}
+
+// Escape 先阻止浏览器自行关闭，使关闭按钮、Escape 和登录成功走同一条路径。
+function handleCancel(event: Event) {
+  event.preventDefault()
+  requestClose()
+}
+
+watch(() => props.open, async (open) => {
+  if (open) {
+    if (dialog.value?.open) return
+    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    resetFields()
+    dialog.value?.showModal()
+    startClock()
+    await nextTick()
+    title.value?.focus()
+  } else if (dialog.value?.open) {
+    dialog.value.close()
+  }
+}, { immediate: true })
+
+onBeforeUnmount(() => {
+  stopClock()
+  cancelPending()
+  if (dialog.value?.open) dialog.value.close()
+})
+
+function readEmail() {
+  const value = trimmedEmail.value
+  if (!value) {
+    emailError.value = '请输入邮箱。'
+    return ''
+  }
+  if (value.length > 254 || !emailPattern.test(value)) {
+    emailError.value = '请输入正确的邮箱格式。'
+    return ''
+  }
+  emailError.value = ''
+  return value
+}
+
+// 邮箱变化说明旧验证码不再对应，同时中止正在进行中的请求。
+function onEmailInput() {
+  emailError.value = ''
+  requestError.value = ''
+  code.value = ''
+  notice.value = ''
+  if (sending.value || submitting.value) cancelPending()
+}
+
+// 验证码只保留 6 位半角数字，全角数字和其他字符不会进入提交值。
+function onCodeInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const digits = input.value.replace(/[^0-9]/g, '').slice(0, 6)
+  code.value = digits
+  if (input.value !== digits) input.value = digits
+  secretError.value = ''
+}
+
+// 切换方式只改表单内容，不移动焦点：键盘切换后仍停在页签上，按 Tab 再进入表单。
+function setMode(next: LoginMode) {
+  if (mode.value === next) return
+  cancelPending()
+  mode.value = next
+  password.value = ''
+  code.value = ''
+  passwordVisible.value = false
+  emailError.value = ''
+  secretError.value = ''
+  requestError.value = ''
+}
+
+// 两个页签按左右方向键循环切换，Home 和 End 直接到首尾。
+function onTabKeydown(event: KeyboardEvent) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const next: LoginMode = event.key === 'Home'
+    ? 'password'
+    : event.key === 'End' ? 'code' : mode.value === 'password' ? 'code' : 'password'
+  setMode(next)
+  const target = next === 'password' ? tabPassword.value : tabCode.value
+  target?.focus()
+}
+
+async function sendCode() {
+  if (sendDisabled.value) return
+  const address = readEmail()
+  if (!address) {
+    emailInput.value?.focus()
+    return
+  }
+  const { seq, signal } = beginRequest()
+  sending.value = true
+  requestError.value = ''
+  secretError.value = ''
+  notice.value = ''
+  try {
+    await sendLoginCode(address, signal)
+    if (seq !== requestSeq) return
+    code.value = ''
+    codeEmail.value = address
+    resendAt.value = Date.now() + resendCooldown
+    now.value = Date.now()
+    // 未知邮箱同样返回受理，提示不能透露账号是否存在。
+    notice.value = `若该邮箱可登录，验证码已发送，${codeValidMinutes} 分钟内有效。`
+    await nextTick()
+    codeInput.value?.focus()
+  } catch (error) {
+    if (seq !== requestSeq) return
+    requestError.value = messageOf(error, '验证码发送失败，请稍后重试。')
+  } finally {
+    if (seq === requestSeq) sending.value = false
+  }
+}
+
+async function submit() {
+  if (submitting.value || sending.value) return
+  const address = readEmail()
+  if (!address) {
+    emailInput.value?.focus()
+    return
+  }
+  secretError.value = ''
+  requestError.value = ''
+  let secret: string
+  if (mode.value === 'password') {
+    if (!password.value) {
+      secretError.value = '请输入密码。'
+      passwordInput.value?.focus()
+      return
+    }
+    secret = password.value
+  } else {
+    if (!/^[0-9]{6}$/.test(code.value)) {
+      secretError.value = '请输入 6 位数字验证码。'
+      codeInput.value?.focus()
+      return
+    }
+    secret = code.value
+  }
+
+  const { seq, signal } = beginRequest()
+  submitting.value = true
+  try {
+    const result = mode.value === 'password'
+      ? await loginWithPassword(address, secret, signal)
+      : await loginWithCode(address, secret, signal)
+    if (seq !== requestSeq) return
+    session.signIn(result)
+    emit('signed-in')
+    requestClose()
+  } catch (error) {
+    if (seq !== requestSeq) return
+    requestError.value = messageOf(error, '登录失败，请稍后重试。')
+  } finally {
+    if (seq === requestSeq) submitting.value = false
+  }
+}
+</script>
+
+<template>
+  <dialog
+    ref="dialog"
+    class="login-dialog"
+    aria-labelledby="login-title"
+    @close="handleClose"
+    @cancel="handleCancel"
+  >
+    <div class="login-head">
+      <span class="login-brand">
+        <span class="brand-mark" aria-hidden="true"><CatalogIcon name="mail" /></span>ACGBox
+      </span>
+      <button class="login-close" type="button" aria-label="关闭登录" @click="requestClose">
+        <CatalogIcon name="close" />
+      </button>
+    </div>
+    <div class="login-body">
+      <h2 id="login-title" ref="title" tabindex="-1">登录公开资料库</h2>
+      <p class="login-context">浏览目录和作品无需登录，登录只在当前标签页建立账号会话。</p>
+
+      <div class="login-tabs" role="tablist" aria-label="邮箱登录方式" @keydown="onTabKeydown">
+        <button
+          id="login-tab-password"
+          ref="tabPassword"
+          class="login-tab"
+          type="button"
+          role="tab"
+          aria-controls="login-panel"
+          :aria-selected="mode === 'password'"
+          :tabindex="mode === 'password' ? 0 : -1"
+          @click="setMode('password')"
+        >邮箱密码</button>
+        <button
+          id="login-tab-code"
+          ref="tabCode"
+          class="login-tab"
+          type="button"
+          role="tab"
+          aria-controls="login-panel"
+          :aria-selected="mode === 'code'"
+          :tabindex="mode === 'code' ? 0 : -1"
+          @click="setMode('code')"
+        >邮箱验证码</button>
+      </div>
+
+      <div
+        id="login-panel"
+        role="tabpanel"
+        :aria-labelledby="mode === 'password' ? 'login-tab-password' : 'login-tab-code'"
+      >
+        <form novalidate autocomplete="off" @submit.prevent="submit">
+          <div class="login-fields">
+            <div class="login-field">
+              <label for="login-email">邮箱</label>
+              <div class="login-input-action">
+                <input
+                  id="login-email"
+                  ref="emailInput"
+                  v-model="email"
+                  type="email"
+                  maxlength="254"
+                  spellcheck="false"
+                  autocapitalize="none"
+                  placeholder="reader@example.com"
+                  :aria-invalid="emailError ? 'true' : undefined"
+                  :aria-describedby="emailError ? 'login-email-error' : undefined"
+                  @input="onEmailInput"
+                >
+                <button
+                  v-if="mode === 'code'"
+                  class="login-send"
+                  type="button"
+                  :disabled="sendDisabled"
+                  @click="sendCode"
+                >{{ sendLabel }}</button>
+              </div>
+              <p v-if="emailError" id="login-email-error" class="login-error" role="alert">{{ emailError }}</p>
+              <p v-if="notice" class="login-code-note" role="status">{{ notice }}</p>
+            </div>
+
+            <div v-if="mode === 'password'" class="login-field">
+              <label for="login-password">密码</label>
+              <div class="login-input-action">
+                <input
+                  id="login-password"
+                  ref="passwordInput"
+                  v-model="password"
+                  :type="passwordVisible ? 'text' : 'password'"
+                  maxlength="72"
+                  placeholder="请输入账号密码"
+                  :aria-invalid="secretError ? 'true' : undefined"
+                  :aria-describedby="secretError ? 'login-secret-error' : undefined"
+                  @input="secretError = ''"
+                >
+                <button
+                  class="login-eye"
+                  type="button"
+                  :aria-label="passwordVisible ? '隐藏密码' : '显示密码'"
+                  :aria-pressed="passwordVisible"
+                  @click="passwordVisible = !passwordVisible"
+                ><CatalogIcon :name="passwordVisible ? 'eye-off' : 'eye'" /></button>
+              </div>
+            </div>
+            <div v-else class="login-field">
+              <label for="login-code">验证码</label>
+              <input
+                id="login-code"
+                ref="codeInput"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                spellcheck="false"
+                placeholder="请输入 6 位数字验证码"
+                :value="code"
+                :aria-invalid="secretError ? 'true' : undefined"
+                :aria-describedby="secretError ? 'login-secret-error' : undefined"
+                @input="onCodeInput"
+              >
+            </div>
+          </div>
+
+          <p v-if="secretError" id="login-secret-error" class="login-error" role="alert">{{ secretError }}</p>
+          <p v-if="requestError" class="login-error login-request-error" role="alert">{{ requestError }}</p>
+          <button class="login-submit" type="submit" :disabled="submitting || sending">{{ submitLabel }}</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+</template>
