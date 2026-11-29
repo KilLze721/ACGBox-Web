@@ -1,10 +1,13 @@
 // 公开站登录接口沿用同源 /api 代理和统一 Result，只有业务 code 为 200 才算成功。
+// 角色取服务端返回的真实账号角色，公开站令牌与管理端令牌仍然相互独立。
+export type SessionRole = 'USER' | 'EDITOR' | 'ADMIN'
+
 export interface LoginResult {
   token: string
   expiresIn: number
   id: number
   username: string
-  role: 'USER'
+  role: SessionRole
 }
 
 interface WebResult<T> {
