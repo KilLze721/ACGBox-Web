@@ -265,14 +265,14 @@ function onTabKeydown(event: KeyboardEvent) {
 }
 
 // 区分服务端关闭验证、用户取消和成功取得票据，旧操作不接收回调。
-async function getProof(scene: CaptchaScene, seq: number, signal: AbortSignal) {
+async function getProof(scene: CaptchaScene, seq: number, signal: AbortSignal, reason = '') {
   verifying.value = true
   try {
     const enabled = await getCaptchaConfig(signal)
     if (seq !== requestSeq) return null
     if (!enabled) return undefined
     if (!captchaDialog.value) throw new Error(captchaUnavailable)
-    return await captchaDialog.value.challenge(scene, signal)
+    return await captchaDialog.value.challenge(scene, signal, reason)
   } finally {
     if (seq === requestSeq) verifying.value = false
   }
@@ -351,7 +351,8 @@ async function verifyPasswordRetry(seq: number, signal: AbortSignal) {
   passwordVisible.value = false
   retryProof = undefined
   try {
-    const proof = await getProof('passwordRetry', seq, signal)
+    // 登录框被验证弹窗遮住时，由顶层弹窗展示触发验证的原因。
+    const proof = await getProof('passwordRetry', seq, signal, requestError.value)
     if (seq !== requestSeq || proof === null) return
     if (proof) retryProof = { proof, expiresAt: Date.now() + proofLifetime }
     else passwordChallengeRequired = false
@@ -372,7 +373,6 @@ async function submit() {
     return
   }
   secretError.value = ''
-  requestError.value = ''
   const registering = view.value === 'register'
   const usingPassword = passwordLogin.value
   if (usingPassword) {
@@ -383,6 +383,7 @@ async function submit() {
       return
     }
   }
+  requestError.value = ''
   if (registering) {
     if (!/^[0-9]{6}$/.test(code.value)) {
       secretError.value = '请输入 6 位数字验证码。'

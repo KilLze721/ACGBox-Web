@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { captchaUnavailable, loadSlider } from '@/api/captcha'
 import { authCodes, getCaptchaChallenge, verifyCaptcha, WebAuthError } from '@/api/session'
 import type { CaptchaProof, CaptchaScene } from '@/api/session'
@@ -8,14 +8,19 @@ import CatalogIcon from '@/components/CatalogIcon.vue'
 const dialog = ref<HTMLDialogElement>()
 const state = ref<'loading' | 'ready' | 'verifying' | 'error'>('loading')
 const feedback = ref('')
+const challengeReason = ref('')
 let cancel: (() => void) | undefined
 let refresh: (() => void) | undefined
 
 // 每次更换拼图都取消旧请求，SDK 只采集轨迹，站内接口负责验码。
-function challenge(scene: CaptchaScene, signal: AbortSignal): Promise<CaptchaProof | null> {
+async function challenge(scene: CaptchaScene, signal: AbortSignal, reason: string): Promise<CaptchaProof | null> {
   const modal = dialog.value
-  if (!modal || signal.aborted) return Promise.resolve(null)
+  if (!modal || signal.aborted) return null
 
+  // 先渲染提示，再打开模态，让读屏软件能够读到触发验证的原因。
+  challengeReason.value = reason
+  await nextTick()
+  if (signal.aborted) return null
   modal.showModal()
   return new Promise((resolve) => {
     let widget: InstanceType<Awaited<ReturnType<typeof loadSlider>>> | undefined
@@ -91,6 +96,7 @@ function handleNativeCancel() {
     ref="dialog"
     class="login-dialog captcha-dialog"
     aria-labelledby="captcha-title"
+    :aria-describedby="challengeReason ? 'captcha-reason' : undefined"
     @keydown.esc.stop.prevent="cancel?.()"
     @cancel.prevent="handleNativeCancel"
   >
@@ -101,6 +107,7 @@ function handleNativeCancel() {
       </button>
     </div>
     <div class="captcha-body">
+      <p v-if="challengeReason" id="captcha-reason" class="login-error">{{ challengeReason }}</p>
       <div id="login-captcha-mount" class="captcha-mount" :aria-busy="state === 'loading' || state === 'verifying'"></div>
       <p v-if="state === 'error'" class="login-error captcha-feedback" role="alert">{{ feedback }}</p>
       <p v-else class="login-code-note captcha-feedback" role="status">
