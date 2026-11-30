@@ -240,11 +240,12 @@
   font-weight: 600;
 }
 
+/* 单行输入固定高度并只保留左右内边距，文字与占位提示由浏览器垂直居中。 */
 .login-field input {
   width: 100%;
   min-width: 0;
-  min-height: 43px;
-  padding: 8px 10px;
+  height: 43px;
+  padding: 0 10px;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -253,9 +254,11 @@
   font-size: 16px;
 }
 
+/* 占位提示与输入文字同字号同基线，避免空值时看起来偏小或偏下。 */
 .login-field input::placeholder {
   color: var(--muted);
-  font-size: 13px;
+  font-size: inherit;
+  opacity: 1;
 }
 
 /* 焦点轮廓贴近输入框边缘，与目录页码输入保持一致。 */
