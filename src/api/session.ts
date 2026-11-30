@@ -16,7 +16,7 @@ interface WebResult<T> {
   data?: T | null
 }
 
-export type CaptchaScene = 'registerCode' | 'loginCode' | 'passwordRetry'
+export type CaptchaScene = 'registerCode' | 'loginCode' | 'passwordRetry' | 'loginCodeRetry' | 'registerCodeRetry'
 
 export interface CaptchaProof {
   captchaTicket: string
@@ -46,6 +46,7 @@ export interface CaptchaTrack {
 }
 
 export const authCodes = {
+  credentialsInvalid: 500,
   rateLimited: 429,
   captchaRequired: 4601,
   captchaInvalid: 4602,
@@ -145,8 +146,8 @@ export function sendLoginCode(email: string, signal: AbortSignal, proof?: Captch
   return postWeb<null>('login/email-code/send', { email, ...proof }, signal)
 }
 
-export async function loginWithCode(email: string, verificationCode: string, signal: AbortSignal) {
-  const result = await postWeb<LoginResult>('login/email-code', { email, verificationCode }, signal)
+export async function loginWithCode(email: string, verificationCode: string, signal: AbortSignal, proof?: CaptchaProof) {
+  const result = await postWeb<LoginResult>('login/email-code', { email, verificationCode, ...proof }, signal)
   if (!result) throw new Error('登录服务返回异常，请稍后重试。')
   return result
 }
@@ -162,10 +163,11 @@ export async function registerAccount(
   verificationCode: string,
   password: string,
   signal: AbortSignal,
+  proof?: CaptchaProof,
 ) {
   const result = await postWeb<LoginResult>(
     'register',
-    { email, verificationCode, password },
+    { email, verificationCode, password, ...proof },
     signal,
     '注册',
   )

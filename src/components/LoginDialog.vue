@@ -21,8 +21,6 @@ const session = usePublicSession()
 // 服务端限制同一账号 60 秒重发、验证码 5 分钟有效，此处只做界面提示与冷却。
 const resendCooldown = 60_000
 const codeValidMinutes = 5
-// 站内票据有效 120 秒，只在当前表单内保留，不写入会话。
-const proofLifetime = 120_000
 // Gmail、163、QQ 等邮箱都可能把验证码投进垃圾邮件，所有域名使用同一句提醒。
 const spamFolderHint = '如果未收到验证码，请查看邮箱的「垃圾邮件」文件夹。'
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -47,6 +45,7 @@ const code = ref('')
 const passwordVisible = ref(false)
 const emailError = ref('')
 const secretError = ref('')
+const secretErrorField = ref<'code' | 'password'>('code')
 const requestError = ref('')
 const notice = ref('')
 const submitting = ref(false)
@@ -64,8 +63,6 @@ let returnFocus: HTMLElement | null = null
 let clock: number | undefined
 let controller: AbortController | undefined
 let requestSeq = 0
-let passwordChallengeRequired = false
-let retryProof: { proof: CaptchaProof; expiresAt: number } | undefined
 
 // 邮箱只去首尾空格并保留大小写，密码按原值提交。
 const trimmedEmail = computed(() => email.value.trim())
@@ -73,6 +70,8 @@ const trimmedEmail = computed(() => email.value.trim())
 const activeCode = computed(() => view.value === 'register' ? registerCode : loginCode)
 const remaining = computed(() => Math.max(0, Math.ceil((activeCode.value.resendAt - now.value) / 1000)))
 const passwordLogin = computed(() => view.value === 'login' && mode.value === 'password')
+const codeError = computed(() => secretErrorField.value === 'code' ? secretError.value : '')
+const passwordError = computed(() => secretErrorField.value === 'password' ? secretError.value : '')
 const busy = computed(() => submitting.value || sending.value || verifying.value)
 const limitKey = computed(() => `${view.value}/${trimmedEmail.value.toLowerCase()}`)
 const submitLimit = computed(() => passwordLogin.value ? undefined : submitLimits.get(limitKey.value))
@@ -100,7 +99,6 @@ function startClock() {
   now.value = Date.now()
   clock = window.setInterval(() => {
     now.value = Date.now()
-    if (retryProof && retryProof.expiresAt <= now.value) retryProof = undefined
     for (const [key, limit] of submitLimits) {
       if (limit.deadline <= now.value) submitLimits.delete(key)
     }
@@ -131,8 +129,6 @@ function beginRequest() {
 
 // 关窗和重新打开都清空密码与验证码，敏感值不留在组件状态里。
 function clearSecrets() {
-  passwordChallengeRequired = false
-  retryProof = undefined
   password.value = ''
   code.value = ''
   passwordVisible.value = false
@@ -224,9 +220,8 @@ function readEmail() {
 
 // 邮箱变化说明旧验证码不再对应，同时中止正在进行中的请求。
 function onEmailInput() {
-  passwordChallengeRequired = false
-  retryProof = undefined
   emailError.value = ''
+  secretError.value = ''
   requestError.value = ''
   code.value = ''
   notice.value = ''
@@ -239,7 +234,18 @@ function onCodeInput(event: Event) {
   const digits = input.value.replace(/[^0-9]/g, '').slice(0, 6)
   code.value = digits
   if (input.value !== digits) input.value = digits
-  secretError.value = ''
+  onSecretInput('code')
+}
+
+// 用户修改待提交凭据时，取消旧操作，防止验证后继续提交旧值。
+function onSecretInput(field: 'code' | 'password') {
+  if (secretErrorField.value === field) secretError.value = ''
+  if (submitting.value) cancelPending()
+}
+
+function setSecretError(field: 'code' | 'password', message: string) {
+  secretErrorField.value = field
+  secretError.value = message
 }
 
 // 切换方式只改表单内容，不移动焦点：键盘切换后仍停在页签上，按 Tab 再进入表单。
@@ -345,26 +351,6 @@ function registerErrorText(message: string) {
   return /[。！？]$/.test(message) ? `${message}${hint}` : `${message}，${hint}`
 }
 
-// 密码失败后仅获取下一次提交用的票据，清空已知失败的密码，等待用户手动提交。
-async function verifyPasswordRetry(seq: number, signal: AbortSignal) {
-  password.value = ''
-  passwordVisible.value = false
-  retryProof = undefined
-  try {
-    // 登录框被验证弹窗遮住时，由顶层弹窗展示触发验证的原因。
-    const proof = await getProof('passwordRetry', seq, signal, requestError.value)
-    if (seq !== requestSeq || proof === null) return
-    if (proof) retryProof = { proof, expiresAt: Date.now() + proofLifetime }
-    else passwordChallengeRequired = false
-    requestError.value = ''
-    notice.value = proof ? '人机验证已通过，请重新输入密码。' : '请重新输入密码。'
-  } catch (error) {
-    if (seq === requestSeq) requestError.value = captchaErrorText(error, captchaUnavailable)
-  } finally {
-    if (seq === requestSeq) passwordInput.value?.focus()
-  }
-}
-
 async function submit() {
   if (busy.value || retryRemaining.value > 0) return
   const address = readEmail()
@@ -372,52 +358,50 @@ async function submit() {
     emailInput.value?.focus()
     return
   }
+  const previousSecretError = secretError.value
   secretError.value = ''
+  requestError.value = ''
   const registering = view.value === 'register'
   const usingPassword = passwordLogin.value
-  if (usingPassword) {
-    notice.value = ''
-    if (passwordChallengeRequired && (!retryProof || retryProof.expiresAt <= Date.now())) {
-      const { seq, signal } = beginRequest()
-      await verifyPasswordRetry(seq, signal)
-      return
-    }
-  }
-  requestError.value = ''
-  if (registering) {
-    if (!/^[0-9]{6}$/.test(code.value)) {
-      secretError.value = '请输入 6 位数字验证码。'
-      codeInput.value?.focus()
-      return
-    }
-    if (!password.value) {
-      secretError.value = '请设置登录密码。'
-      passwordInput.value?.focus()
-      return
-    }
-  } else if (usingPassword) {
-    if (!password.value) {
-      secretError.value = '请输入密码。'
-      passwordInput.value?.focus()
-      return
-    }
-  } else if (!/^[0-9]{6}$/.test(code.value)) {
-    secretError.value = '请输入 6 位数字验证码。'
+  const verificationCode = code.value
+  const enteredPassword = password.value
+  if (!usingPassword && !/^[0-9]{6}$/.test(verificationCode)) {
+    setSecretError('code', '请输入 6 位数字验证码。')
     codeInput.value?.focus()
+    return
+  }
+  if ((registering || usingPassword) && !enteredPassword) {
+    setSecretError('password', registering ? '请设置登录密码。' : '请输入密码。')
+    passwordInput.value?.focus()
     return
   }
 
   const { seq, signal } = beginRequest()
   const key = limitKey.value
+  const retryScene = registering ? 'registerCodeRetry' : usingPassword ? 'passwordRetry' : 'loginCodeRetry'
+  const send = (proof?: CaptchaProof) => {
+    if (registering) return registerAccount(address, verificationCode, enteredPassword, signal, proof)
+    if (usingPassword) return loginWithPassword(address, enteredPassword, signal, proof)
+    return loginWithCode(address, verificationCode, signal, proof)
+  }
   submitting.value = true
   try {
-    const proof = retryProof?.proof
-    retryProof = undefined
-    const result = registering
-      ? await registerAccount(address, code.value, password.value, signal)
-      : usingPassword
-        ? await loginWithPassword(address, password.value, signal, proof)
-        : await loginWithCode(address, code.value, signal)
+    let result
+    // 只有服务端要求验证时才弹滑块，同一次提交最多使用票据重试一次。
+    try {
+      result = await send()
+    } catch (error) {
+      if (seq !== requestSeq) return
+      if (!(error instanceof WebAuthError) || error.code !== authCodes.captchaRequired) throw error
+      const proof = await getProof(retryScene, seq, signal, previousSecretError || error.message)
+      if (seq !== requestSeq) return
+      if (proof === null) {
+        secretError.value = previousSecretError
+        return
+      }
+      if (!proof) throw error
+      result = await send(proof)
+    }
     if (seq !== requestSeq) return
     session.signIn(result)
     emit('signed-in')
@@ -431,13 +415,10 @@ async function submit() {
     requestClose()
   } catch (error) {
     if (seq !== requestSeq) return
-    if (usingPassword && error instanceof WebAuthError &&
-      (error.code === authCodes.captchaRequired || error.code === authCodes.captchaInvalid)) {
-      passwordChallengeRequired = true
-      requestError.value = error.code === authCodes.captchaRequired ? error.message : captchaErrorText(error, '')
-      // 等内层表单先渲染后端提示，再打开验证弹窗。
-      await nextTick()
-      if (seq === requestSeq) await verifyPasswordRetry(seq, signal)
+    // 注册的其他业务错误也可能返回 500，仅把验码提示放到验证码输入框下方。
+    if (error instanceof WebAuthError && error.code === authCodes.credentialsInvalid &&
+      (!registering || /^(?:注册)?验证码(?:错误|无效|已过期|必须|不能为空)/.test(error.message))) {
+      setSecretError(usingPassword ? 'password' : 'code', error.message)
       return
     }
     if (!usingPassword && error instanceof WebAuthError && error.code === authCodes.rateLimited &&
@@ -446,8 +427,8 @@ async function submit() {
       submitLimits.set(key, { deadline: now.value + error.retryAfterSeconds * 1000, message: error.message })
       return
     }
-    const message = messageOf(error, registering ? '注册失败，请稍后重试。' : '登录失败，请稍后重试。')
-    requestError.value = registering ? registerErrorText(message) : captchaErrorText(error, message)
+    const message = captchaErrorText(error, registering ? '注册失败，请稍后重试。' : '登录失败，请稍后重试。')
+    requestError.value = registering ? registerErrorText(message) : message
   } finally {
     if (seq === requestSeq) submitting.value = false
   }
@@ -555,10 +536,11 @@ async function submit() {
                 spellcheck="false"
                 placeholder="请输入 6 位数字验证码"
                 :value="code"
-                :aria-invalid="secretError ? 'true' : undefined"
-                :aria-describedby="secretError ? 'login-secret-error' : undefined"
+                :aria-invalid="codeError ? 'true' : undefined"
+                :aria-describedby="codeError ? 'login-secret-error' : undefined"
                 @input="onCodeInput"
               >
+              <p v-if="codeError" id="login-secret-error" class="login-error" role="alert">{{ codeError }}</p>
             </div>
             <div v-if="view === 'register' || mode === 'password'" class="login-field">
               <label for="login-password">密码</label>
@@ -570,9 +552,9 @@ async function submit() {
                   :type="passwordVisible ? 'text' : 'password'"
                   maxlength="72"
                   :placeholder="view === 'register' ? '请设置登录密码' : '请输入账号密码'"
-                  :aria-invalid="secretError ? 'true' : undefined"
-                  :aria-describedby="secretError ? 'login-secret-error' : undefined"
-                  @input="secretError = ''"
+                  :aria-invalid="passwordError ? 'true' : undefined"
+                  :aria-describedby="passwordError ? 'login-secret-error' : undefined"
+                  @input="onSecretInput('password')"
                 >
                 <button
                   class="login-eye"
@@ -582,10 +564,10 @@ async function submit() {
                   @click="passwordVisible = !passwordVisible"
                 ><CatalogIcon :name="passwordVisible ? 'eye-off' : 'eye'" /></button>
               </div>
+              <p v-if="passwordError" id="login-secret-error" class="login-error" role="alert">{{ passwordError }}</p>
             </div>
           </div>
 
-          <p v-if="secretError" id="login-secret-error" class="login-error" role="alert">{{ secretError }}</p>
           <p v-if="requestError" class="login-error login-request-error" role="alert">{{ requestError }}</p>
           <div v-if="submitLimit && retryRemaining" id="login-rate-limit" class="login-error login-request-error">
             <p class="login-error" role="alert">{{ submitLimit.message }}</p>
