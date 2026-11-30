@@ -368,6 +368,27 @@
   margin-top: 10px;
 }
 
+/* 保留腾讯云内嵌验证的原始尺寸，极窄或横屏时仍可滚动操作。 */
+.captcha-dialog {
+  width: min(354px, calc(100% - 16px));
+}
+
+.captcha-dialog h2 {
+  margin: 0;
+  font: 650 17px/1.4 var(--sans);
+}
+
+.captcha-body {
+  padding: 14px min(14px, 2vw);
+  overflow-x: auto;
+}
+
+.captcha-mount {
+  width: 300px;
+  min-height: 230px;
+  margin: 0 auto;
+}
+
 .login-submit {
   width: 100%;
   min-height: 43px;

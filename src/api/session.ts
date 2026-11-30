@@ -16,44 +16,90 @@ interface WebResult<T> {
   data?: T | null
 }
 
-// 参数校验失败和业务失败同样返回 HTTP 200，因此必须读取 code 判断结果。
-// 路径相对 /api/web/，label 只用于传输层失败时区分登录或注册。
-async function postWeb<T>(path: string, body: object, signal: AbortSignal, label = '登录'): Promise<T | null> {
+export type CaptchaScene = 'registerCode' | 'loginCode' | 'passwordRetry'
+
+export interface CaptchaProof {
+  captchaTicket: string
+  captchaRandstr: string
+}
+
+interface CaptchaConfig {
+  enabled: boolean
+  sceneIds?: Partial<Record<CaptchaScene, string>>
+}
+
+export const authCodes = {
+  rateLimited: 429,
+  captchaRequired: 4601,
+  captchaInvalid: 4602,
+  captchaUnavailable: 4603,
+} as const
+
+// 保留业务码和限流秒数，由弹窗按当前操作展示反馈。
+export class WebAuthError extends Error {
+  constructor(message: string, readonly code: number, readonly retryAfterSeconds?: number) {
+    super(message)
+  }
+}
+
+// 普通业务错误在 HTTP 200 中返回，验证码提交限流也会使用 HTTP 429。
+async function requestWeb<T>(path: string, options: RequestInit & { signal: AbortSignal }, label: string): Promise<T | null> {
   let response: Response
   try {
-    response = await fetch(`/api/web/${path}`, {
-      method: 'POST',
-      signal,
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
+    response = await fetch(`/api/web/${path}`, options)
   } catch (error) {
     // 主动取消交给调用方处理，其余失败按网络异常提示。
-    if (signal.aborted) throw error
+    if (options.signal.aborted) throw error
     throw new Error('网络异常，请检查网络连接后重试。')
   }
-  if (!response.ok) throw new Error(`${label}服务暂时不可用，请稍后重试。`)
+  const limited = response.status === authCodes.rateLimited
+  if (!response.ok && !limited) throw new Error(`${label}服务暂时不可用，请稍后重试。`)
 
-  let result: WebResult<T>
+  let result: WebResult<T & { retryAfterSeconds?: number }> | null = null
   try {
-    result = await response.json() as WebResult<T>
+    result = await response.json() as WebResult<T & { retryAfterSeconds?: number }>
   } catch {
-    throw new Error(`${label}服务返回异常，请稍后重试。`)
+    if (!limited) throw new Error(`${label}服务返回异常，请稍后重试。`)
   }
-  if (result.code !== 200) throw new Error(result.message?.trim() || '操作失败，请稍后重试。')
+  if (limited || result?.code === authCodes.rateLimited)
+    throw new WebAuthError(result?.message?.trim() || '操作过于频繁，请稍后再试。', authCodes.rateLimited, result?.data?.retryAfterSeconds)
+  if (!result || typeof result.code !== 'number') throw new Error(`${label}服务返回异常，请稍后重试。`)
+  if (result.code !== 200) throw new WebAuthError(result.message?.trim() || '操作失败，请稍后重试。', result.code)
   return result.data ?? null
 }
 
+function postWeb<T>(path: string, body: object, signal: AbortSignal, label = '登录') {
+  return requestWeb<T>(path, {
+    method: 'POST',
+    signal,
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }, label)
+}
+
+// 只在确有验证需求时读取配置，只有服务端明确关闭才沿用无票据流程。
+export async function getCaptchaScene(scene: CaptchaScene, signal: AbortSignal) {
+  const config = await requestWeb<CaptchaConfig>('auth/captcha-config', {
+    signal,
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  }, '人机验证')
+  if (config?.enabled === false) return null
+  const sceneId = config?.sceneIds?.[scene]
+  if (config?.enabled === true && typeof sceneId === 'string' && sceneId.trim()) return sceneId.trim()
+  throw new Error('人机验证配置不可用，请稍后重试。')
+}
+
 // 密码按提交原值传递，不移除空格也不转换大小写。
-export async function loginWithPassword(email: string, password: string, signal: AbortSignal) {
-  const result = await postWeb<LoginResult>('login/email-password', { email, password }, signal)
+export async function loginWithPassword(email: string, password: string, signal: AbortSignal, proof?: CaptchaProof) {
+  const result = await postWeb<LoginResult>('login/email-password', { email, password, ...proof }, signal)
   if (!result) throw new Error('登录服务返回异常，请稍后重试。')
   return result
 }
 
 // 未知邮箱或不符合登录资格的账号同样返回受理，前端提示不能透露账号是否存在。
-export function sendLoginCode(email: string, signal: AbortSignal) {
-  return postWeb<null>('login/email-code/send', { email }, signal)
+export function sendLoginCode(email: string, signal: AbortSignal, proof?: CaptchaProof) {
+  return postWeb<null>('login/email-code/send', { email, ...proof }, signal)
 }
 
 export async function loginWithCode(email: string, verificationCode: string, signal: AbortSignal) {
@@ -63,8 +109,8 @@ export async function loginWithCode(email: string, verificationCode: string, sig
 }
 
 // 注册验证码与登录验证码使用不同用途，受理结果同样不能透露邮箱是否已注册。
-export function sendRegisterCode(email: string, signal: AbortSignal) {
-  return postWeb<null>('register/email-code/send', { email }, signal, '注册')
+export function sendRegisterCode(email: string, signal: AbortSignal, proof?: CaptchaProof) {
+  return postWeb<null>('register/email-code/send', { email, ...proof }, signal, '注册')
 }
 
 // 注册成功返回与登录相同的 LoginResult，用户名由后端从账号编号生成。

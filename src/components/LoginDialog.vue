@@ -4,7 +4,10 @@
  * 切换页签、切换页面、修改邮箱或关闭时中止未完成的请求，避免旧响应改写当前表单。
  */
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { loginWithCode, loginWithPassword, registerAccount, sendLoginCode, sendRegisterCode } from '@/api/session'
+import { authCodes, getCaptchaScene, loginWithCode, loginWithPassword, registerAccount, sendLoginCode, sendRegisterCode, WebAuthError } from '@/api/session'
+import type { CaptchaProof, CaptchaScene } from '@/api/session'
+import { captchaUnavailable } from '@/api/captcha'
+import CaptchaDialog from '@/components/CaptchaDialog.vue'
 import CatalogIcon from '@/components/CatalogIcon.vue'
 import { usePublicSession } from '@/stores/session'
 
@@ -18,6 +21,8 @@ const session = usePublicSession()
 // 服务端限制同一账号 60 秒重发、验证码 5 分钟有效，此处只做界面提示与冷却。
 const resendCooldown = 60_000
 const codeValidMinutes = 5
+// 腾讯云票据有效 5 分钟，密码票据只在当前表单内保留，不写入会话。
+const proofLifetime = 5 * 60_000
 // Gmail、163、QQ 等邮箱都可能把验证码投进垃圾邮件，所有域名使用同一句提醒。
 const spamFolderHint = '如果未收到验证码，请查看邮箱的「垃圾邮件」文件夹。'
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -27,9 +32,11 @@ const title = ref<HTMLHeadingElement>()
 const emailInput = ref<HTMLInputElement>()
 const passwordInput = ref<HTMLInputElement>()
 const codeInput = ref<HTMLInputElement>()
+const sendButton = ref<HTMLButtonElement>()
 const tabPassword = ref<HTMLButtonElement>()
 const tabCode = ref<HTMLButtonElement>()
 const successButton = ref<HTMLButtonElement>()
+const captchaDialog = ref<InstanceType<typeof CaptchaDialog>>()
 
 // 登录页签方式与登录/注册页面互不干扰：页签只在登录页出现。
 const view = ref<DialogView>('login')
@@ -44,31 +51,42 @@ const requestError = ref('')
 const notice = ref('')
 const submitting = ref(false)
 const sending = ref(false)
+const verifying = ref(false)
 const now = ref(Date.now())
 // 注册成功后展示后端生成的账号编号，不在前端推算。
 const registeredAccount = ref('')
 // 登录与注册的验证码用途各自计时，关闭后重新打开同一邮箱仍能继续倒计时。
 const loginCode = reactive({ resendAt: 0, email: '' })
 const registerCode = reactive({ resendAt: 0, email: '' })
+const submitLimits = reactive(new Map<string, { deadline: number; message: string }>())
 
 let returnFocus: HTMLElement | null = null
 let clock: number | undefined
 let controller: AbortController | undefined
 let requestSeq = 0
+let passwordChallengeRequired = false
+let retryProof: { proof: CaptchaProof; expiresAt: number } | undefined
 
 // 邮箱只去首尾空格并保留大小写，密码按原值提交。
 const trimmedEmail = computed(() => email.value.trim())
 // 当前页面使用的验证码用途，登录与注册各自保留冷却。
 const activeCode = computed(() => view.value === 'register' ? registerCode : loginCode)
 const remaining = computed(() => Math.max(0, Math.ceil((activeCode.value.resendAt - now.value) / 1000)))
+const passwordLogin = computed(() => view.value === 'login' && mode.value === 'password')
+const busy = computed(() => submitting.value || sending.value || verifying.value)
+const limitKey = computed(() => `${view.value}/${trimmedEmail.value.toLowerCase()}`)
+const submitLimit = computed(() => passwordLogin.value ? undefined : submitLimits.get(limitKey.value))
+const retryRemaining = computed(() => Math.max(0, Math.ceil(((submitLimit.value?.deadline ?? 0) - now.value) / 1000)))
 const sendLabel = computed(() => {
+  if (verifying.value && sending.value) return '验证中…'
   if (sending.value) return '发送中…'
   if (remaining.value > 0) return `${remaining.value} 秒后重发`
   if (activeCode.value.email && activeCode.value.email === trimmedEmail.value) return '重新获取'
   return '获取验证码'
 })
-const sendDisabled = computed(() => sending.value || submitting.value || remaining.value > 0)
+const sendDisabled = computed(() => busy.value || remaining.value > 0)
 const submitLabel = computed(() => {
+  if (verifying.value && !sending.value) return '验证中…'
   if (submitting.value) return view.value === 'register' ? '注册中…' : '登录中…'
   return view.value === 'register' ? '注册' : '登录'
 })
@@ -80,7 +98,13 @@ function messageOf(error: unknown, fallback: string) {
 function startClock() {
   stopClock()
   now.value = Date.now()
-  clock = window.setInterval(() => { now.value = Date.now() }, 250)
+  clock = window.setInterval(() => {
+    now.value = Date.now()
+    if (retryProof && retryProof.expiresAt <= now.value) retryProof = undefined
+    for (const [key, limit] of submitLimits) {
+      if (limit.deadline <= now.value) submitLimits.delete(key)
+    }
+  }, 250)
 }
 
 function stopClock() {
@@ -96,6 +120,7 @@ function cancelPending() {
   controller = undefined
   sending.value = false
   submitting.value = false
+  verifying.value = false
 }
 
 function beginRequest() {
@@ -106,6 +131,8 @@ function beginRequest() {
 
 // 关窗和重新打开都清空密码与验证码，敏感值不留在组件状态里。
 function clearSecrets() {
+  passwordChallengeRequired = false
+  retryProof = undefined
   password.value = ''
   code.value = ''
   passwordVisible.value = false
@@ -149,6 +176,7 @@ function handleClose() {
 
 // 关闭的唯一状态入口：先同步收回父组件的开关，再关闭原生弹窗。
 function requestClose() {
+  cancelPending()
   emit('update:open', false)
   if (dialog.value?.open) dialog.value.close()
 }
@@ -169,6 +197,7 @@ watch(() => props.open, async (open) => {
     await nextTick()
     title.value?.focus()
   } else if (dialog.value?.open) {
+    cancelPending()
     dialog.value.close()
   }
 }, { immediate: true })
@@ -195,11 +224,13 @@ function readEmail() {
 
 // 邮箱变化说明旧验证码不再对应，同时中止正在进行中的请求。
 function onEmailInput() {
+  passwordChallengeRequired = false
+  retryProof = undefined
   emailError.value = ''
   requestError.value = ''
   code.value = ''
   notice.value = ''
-  if (sending.value || submitting.value) cancelPending()
+  if (busy.value) cancelPending()
 }
 
 // 验证码只保留 6 位半角数字，全角数字和其他字符不会进入提交值。
@@ -233,6 +264,29 @@ function onTabKeydown(event: KeyboardEvent) {
   else tabCode.value?.focus()
 }
 
+// 区分服务端关闭验证、用户取消和成功取得票据，旧操作不接收回调。
+async function getProof(scene: CaptchaScene, seq: number, signal: AbortSignal) {
+  verifying.value = true
+  try {
+    const sceneId = await getCaptchaScene(scene, signal)
+    if (seq !== requestSeq) return null
+    if (sceneId === null) return undefined
+    if (!captchaDialog.value) throw new Error(captchaUnavailable)
+    return await captchaDialog.value.challenge(sceneId, signal)
+  } finally {
+    if (seq === requestSeq) verifying.value = false
+  }
+}
+
+function captchaErrorText(error: unknown, fallback: string) {
+  if (error instanceof WebAuthError) {
+    if (error.code === authCodes.captchaRequired) return '请完成人机验证后重试。'
+    if (error.code === authCodes.captchaInvalid) return '人机验证已失效，请重新验证。'
+    if (error.code === authCodes.captchaUnavailable) return captchaUnavailable
+  }
+  return messageOf(error, fallback)
+}
+
 async function sendCode() {
   if (sendDisabled.value) return
   const registering = view.value === 'register'
@@ -248,8 +302,16 @@ async function sendCode() {
   requestError.value = ''
   secretError.value = ''
   notice.value = ''
+  let restoreFocus = false
   try {
-    await (registering ? sendRegisterCode(address, signal) : sendLoginCode(address, signal))
+    const proof = await getProof(registering ? 'registerCode' : 'loginCode', seq, signal)
+    if (seq !== requestSeq) return
+    if (proof === null) {
+      notice.value = '已取消人机验证。'
+      restoreFocus = true
+      return
+    }
+    await (registering ? sendRegisterCode(address, signal, proof) : sendLoginCode(address, signal, proof))
     if (seq !== requestSeq) return
     code.value = ''
     purpose.email = address
@@ -261,10 +323,18 @@ async function sendCode() {
     codeInput.value?.focus()
   } catch (error) {
     if (seq !== requestSeq) return
-    const message = messageOf(error, '验证码发送失败，请稍后重试。')
+    const message = captchaErrorText(error, '验证码发送失败，请稍后重试。')
     requestError.value = registering ? registerErrorText(message) : message
+    restoreFocus = true
   } finally {
-    if (seq === requestSeq) sending.value = false
+    if (seq === requestSeq) {
+      sending.value = false
+      // 恢复按钮可用后把键盘焦点交还给发码入口。
+      if (restoreFocus) {
+        await nextTick()
+        if (seq === requestSeq) sendButton.value?.focus()
+      }
+    }
   }
 }
 
@@ -275,8 +345,27 @@ function registerErrorText(message: string) {
   return /[。！？]$/.test(message) ? `${message}${hint}` : `${message}，${hint}`
 }
 
+// 密码失败后仅获取下一次提交用的票据，清空已知失败的密码，等待用户手动提交。
+async function verifyPasswordRetry(seq: number, signal: AbortSignal) {
+  password.value = ''
+  passwordVisible.value = false
+  retryProof = undefined
+  try {
+    const proof = await getProof('passwordRetry', seq, signal)
+    if (seq !== requestSeq || proof === null) return
+    if (proof) retryProof = { proof, expiresAt: Date.now() + proofLifetime }
+    else passwordChallengeRequired = false
+    requestError.value = ''
+    notice.value = proof ? '人机验证已通过，请重新输入密码。' : '请重新输入密码。'
+  } catch (error) {
+    if (seq === requestSeq) requestError.value = captchaErrorText(error, captchaUnavailable)
+  } finally {
+    if (seq === requestSeq) passwordInput.value?.focus()
+  }
+}
+
 async function submit() {
-  if (submitting.value || sending.value) return
+  if (busy.value || retryRemaining.value > 0) return
   const address = readEmail()
   if (!address) {
     emailInput.value?.focus()
@@ -285,6 +374,15 @@ async function submit() {
   secretError.value = ''
   requestError.value = ''
   const registering = view.value === 'register'
+  const usingPassword = passwordLogin.value
+  if (usingPassword) {
+    notice.value = ''
+    if (passwordChallengeRequired && (!retryProof || retryProof.expiresAt <= Date.now())) {
+      const { seq, signal } = beginRequest()
+      await verifyPasswordRetry(seq, signal)
+      return
+    }
+  }
   if (registering) {
     if (!/^[0-9]{6}$/.test(code.value)) {
       secretError.value = '请输入 6 位数字验证码。'
@@ -296,7 +394,7 @@ async function submit() {
       passwordInput.value?.focus()
       return
     }
-  } else if (mode.value === 'password') {
+  } else if (usingPassword) {
     if (!password.value) {
       secretError.value = '请输入密码。'
       passwordInput.value?.focus()
@@ -309,12 +407,15 @@ async function submit() {
   }
 
   const { seq, signal } = beginRequest()
+  const key = limitKey.value
   submitting.value = true
   try {
+    const proof = retryProof?.proof
+    retryProof = undefined
     const result = registering
       ? await registerAccount(address, code.value, password.value, signal)
-      : mode.value === 'password'
-        ? await loginWithPassword(address, password.value, signal)
+      : usingPassword
+        ? await loginWithPassword(address, password.value, signal, proof)
         : await loginWithCode(address, code.value, signal)
     if (seq !== requestSeq) return
     session.signIn(result)
@@ -329,8 +430,23 @@ async function submit() {
     requestClose()
   } catch (error) {
     if (seq !== requestSeq) return
+    if (usingPassword && error instanceof WebAuthError &&
+      (error.code === authCodes.captchaRequired || error.code === authCodes.captchaInvalid)) {
+      passwordChallengeRequired = true
+      requestError.value = error.code === authCodes.captchaRequired ? error.message : captchaErrorText(error, '')
+      // 等内层表单先渲染后端提示，再打开验证弹窗。
+      await nextTick()
+      if (seq === requestSeq) await verifyPasswordRetry(seq, signal)
+      return
+    }
+    if (!usingPassword && error instanceof WebAuthError && error.code === authCodes.rateLimited &&
+      typeof error.retryAfterSeconds === 'number' && Number.isFinite(error.retryAfterSeconds) && error.retryAfterSeconds > 0) {
+      now.value = Date.now()
+      submitLimits.set(key, { deadline: now.value + error.retryAfterSeconds * 1000, message: error.message })
+      return
+    }
     const message = messageOf(error, registering ? '注册失败，请稍后重试。' : '登录失败，请稍后重试。')
-    requestError.value = registering ? registerErrorText(message) : message
+    requestError.value = registering ? registerErrorText(message) : captchaErrorText(error, message)
   } finally {
     if (seq === requestSeq) submitting.value = false
   }
@@ -416,6 +532,7 @@ async function submit() {
                 >
                 <button
                   v-if="view === 'register' || mode === 'code'"
+                  ref="sendButton"
                   class="login-send"
                   type="button"
                   :disabled="sendDisabled"
@@ -469,7 +586,11 @@ async function submit() {
 
           <p v-if="secretError" id="login-secret-error" class="login-error" role="alert">{{ secretError }}</p>
           <p v-if="requestError" class="login-error login-request-error" role="alert">{{ requestError }}</p>
-          <button class="login-submit" type="submit" :disabled="submitting || sending">{{ submitLabel }}</button>
+          <div v-if="submitLimit && retryRemaining" id="login-rate-limit" class="login-error login-request-error">
+            <p class="login-error" role="alert">{{ submitLimit.message }}</p>
+            <span>{{ retryRemaining }} 秒后可重试。</span>
+          </div>
+          <button class="login-submit" type="submit" :disabled="busy || retryRemaining > 0">{{ submitLabel }}</button>
           <p v-if="view === 'login'" class="login-switch">
             还没有账号？<button class="login-switch-link" type="button" @click="switchView('register')">注册</button>
           </p>
@@ -480,4 +601,5 @@ async function submit() {
       </div>
     </div>
   </dialog>
+  <CaptchaDialog ref="captchaDialog" />
 </template>
