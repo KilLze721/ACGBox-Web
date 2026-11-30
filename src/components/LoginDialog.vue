@@ -255,10 +255,8 @@ async function sendCode() {
     purpose.email = address
     purpose.resendAt = Date.now() + resendCooldown
     now.value = Date.now()
-    // 登录和注册都只提示受理结果，不透露邮箱是否已经存在；垃圾邮件提醒只加在登录验证码。
-    notice.value = registering
-      ? `若该邮箱可注册，验证码已发送，${codeValidMinutes} 分钟内有效。`
-      : `若该邮箱可登录，验证码已发送，${codeValidMinutes} 分钟内有效。${spamFolderHint}`
+    // 登录和注册的成功发码都提示受理结果并提醒检查垃圾邮件，不透露邮箱是否已经存在。
+    notice.value = `若该邮箱可${registering ? '注册' : '登录'}，验证码已发送，${codeValidMinutes} 分钟内有效。${spamFolderHint}`
     await nextTick()
     codeInput.value?.focus()
   } catch (error) {
