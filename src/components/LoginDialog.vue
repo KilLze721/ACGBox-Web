@@ -18,6 +18,8 @@ const session = usePublicSession()
 // 服务端限制同一账号 60 秒重发、验证码 5 分钟有效，此处只做界面提示与冷却。
 const resendCooldown = 60_000
 const codeValidMinutes = 5
+// Gmail、163、QQ 等邮箱都可能把验证码投进垃圾邮件，所有域名使用同一句提醒。
+const spamFolderHint = '如果未收到验证码，请查看邮箱的「垃圾邮件」文件夹。'
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const dialog = ref<HTMLDialogElement>()
@@ -253,10 +255,10 @@ async function sendCode() {
     purpose.email = address
     purpose.resendAt = Date.now() + resendCooldown
     now.value = Date.now()
-    // 登录和注册都只提示受理结果，不透露邮箱是否已经存在。
+    // 登录和注册都只提示受理结果，不透露邮箱是否已经存在；垃圾邮件提醒只加在登录验证码。
     notice.value = registering
       ? `若该邮箱可注册，验证码已发送，${codeValidMinutes} 分钟内有效。`
-      : `若该邮箱可登录，验证码已发送，${codeValidMinutes} 分钟内有效。`
+      : `若该邮箱可登录，验证码已发送，${codeValidMinutes} 分钟内有效。${spamFolderHint}`
     await nextTick()
     codeInput.value?.focus()
   } catch (error) {
