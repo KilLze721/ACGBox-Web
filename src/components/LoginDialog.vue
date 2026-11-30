@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /**
- * 公开站邮箱登录弹窗：密码与验证码共用邮箱字段，未登录也能关闭并继续浏览。
- * 切换页签、修改邮箱或关闭时中止未完成的请求，避免旧响应改写当前表单或触发登录。
+ * 公开站账号弹窗：登录与注册是同一弹窗内的两个页面，底部的文字入口互相跳转。
+ * 切换页签、切换页面、修改邮箱或关闭时中止未完成的请求，避免旧响应改写当前表单。
  */
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { loginWithCode, loginWithPassword, registerAccount, sendLoginCode, sendRegisterCode } from '@/api/session'
 import CatalogIcon from '@/components/CatalogIcon.vue'
 import { usePublicSession } from '@/stores/session'
 
-type LoginMode = 'password' | 'code' | 'register'
+type LoginMode = 'password' | 'code'
+type DialogView = 'login' | 'register'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ 'update:open': [open: boolean]; 'signed-in': [] }>()
@@ -26,9 +27,10 @@ const passwordInput = ref<HTMLInputElement>()
 const codeInput = ref<HTMLInputElement>()
 const tabPassword = ref<HTMLButtonElement>()
 const tabCode = ref<HTMLButtonElement>()
-const tabRegister = ref<HTMLButtonElement>()
 const successButton = ref<HTMLButtonElement>()
 
+// 登录页签方式与登录/注册页面互不干扰：页签只在登录页出现。
+const view = ref<DialogView>('login')
 const mode = ref<LoginMode>('password')
 const email = ref('')
 const password = ref('')
@@ -54,8 +56,8 @@ let requestSeq = 0
 
 // 邮箱只去首尾空格并保留大小写，密码按原值提交。
 const trimmedEmail = computed(() => email.value.trim())
-// 当前页签对应的验证码用途，登录与注册各自保留冷却。
-const activeCode = computed(() => mode.value === 'register' ? registerCode : loginCode)
+// 当前页面使用的验证码用途，登录与注册各自保留冷却。
+const activeCode = computed(() => view.value === 'register' ? registerCode : loginCode)
 const remaining = computed(() => Math.max(0, Math.ceil((activeCode.value.resendAt - now.value) / 1000)))
 const sendLabel = computed(() => {
   if (sending.value) return '发送中…'
@@ -65,8 +67,8 @@ const sendLabel = computed(() => {
 })
 const sendDisabled = computed(() => sending.value || submitting.value || remaining.value > 0)
 const submitLabel = computed(() => {
-  if (submitting.value) return mode.value === 'register' ? '注册中…' : '登录中…'
-  return mode.value === 'register' ? '注册' : '登录'
+  if (submitting.value) return view.value === 'register' ? '注册中…' : '登录中…'
+  return view.value === 'register' ? '注册' : '登录'
 })
 
 function messageOf(error: unknown, fallback: string) {
@@ -111,12 +113,23 @@ function clearSecrets() {
   registeredAccount.value = ''
 }
 
-// 每次打开都回到邮箱密码页签并清空上次输入，发码冷却按邮箱保留。
+// 每次打开都回到登录页的邮箱密码页签并清空上次输入，发码冷却按邮箱保留。
 function resetFields() {
   clearSecrets()
+  view.value = 'login'
   mode.value = 'password'
   email.value = ''
   notice.value = ''
+}
+
+// 登录页与注册页底部的中文入口在同一个弹窗内切换，邮箱保留，密码和验证码清空。
+function switchView(next: DialogView) {
+  if (view.value === next) return
+  cancelPending()
+  notice.value = ''
+  clearSecrets()
+  view.value = next
+  void nextTick(() => title.value?.focus())
 }
 
 // 原生 close 事件只做本地收尾，不改变父组件状态；它可能异步晚于下一次打开，仍在打开时按旧事件忽略。
@@ -205,34 +218,28 @@ function setMode(next: LoginMode) {
   clearSecrets()
 }
 
-// 三个页签按左右方向键循环切换，Home 和 End 直达首尾。
-const modeOrder: LoginMode[] = ['password', 'code', 'register']
-
+// 两个登录页签按左右方向键循环切换，Home 和 End 直达首尾。
 function onTabKeydown(event: KeyboardEvent) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
-  const current = modeOrder.indexOf(mode.value)
-  const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
   const next: LoginMode = event.key === 'Home'
     ? 'password'
-    : event.key === 'End'
-      ? 'register'
-      : modeOrder[(current + step + modeOrder.length) % modeOrder.length] ?? 'password'
+    : event.key === 'End' ? 'code' : mode.value === 'password' ? 'code' : 'password'
   setMode(next)
+  // 焦点停在页签上，按 Tab 再进入表单。
   if (next === 'password') tabPassword.value?.focus()
-  else if (next === 'code') tabCode.value?.focus()
-  else tabRegister.value?.focus()
+  else tabCode.value?.focus()
 }
 
 async function sendCode() {
   if (sendDisabled.value) return
-  if (mode.value !== 'code' && mode.value !== 'register') return
+  const registering = view.value === 'register'
+  if (!registering && mode.value !== 'code') return
   const address = readEmail()
   if (!address) {
     emailInput.value?.focus()
     return
   }
-  const registering = mode.value === 'register'
   const purpose = registering ? registerCode : loginCode
   const { seq, signal } = beginRequest()
   sending.value = true
@@ -277,26 +284,38 @@ async function submit() {
   }
   secretError.value = ''
   requestError.value = ''
-  const registering = mode.value === 'register'
-  if (mode.value !== 'password' && !/^[0-9]{6}$/.test(code.value)) {
+  const registering = view.value === 'register'
+  if (registering) {
+    if (!/^[0-9]{6}$/.test(code.value)) {
+      secretError.value = '请输入 6 位数字验证码。'
+      codeInput.value?.focus()
+      return
+    }
+    if (!password.value) {
+      secretError.value = '请设置登录密码。'
+      passwordInput.value?.focus()
+      return
+    }
+  } else if (mode.value === 'password') {
+    if (!password.value) {
+      secretError.value = '请输入密码。'
+      passwordInput.value?.focus()
+      return
+    }
+  } else if (!/^[0-9]{6}$/.test(code.value)) {
     secretError.value = '请输入 6 位数字验证码。'
     codeInput.value?.focus()
-    return
-  }
-  if (mode.value !== 'code' && !password.value) {
-    secretError.value = registering ? '请设置登录密码。' : '请输入密码。'
-    passwordInput.value?.focus()
     return
   }
 
   const { seq, signal } = beginRequest()
   submitting.value = true
   try {
-    const result = mode.value === 'password'
-      ? await loginWithPassword(address, password.value, signal)
-      : mode.value === 'code'
-        ? await loginWithCode(address, code.value, signal)
-        : await registerAccount(address, code.value, password.value, signal)
+    const result = registering
+      ? await registerAccount(address, code.value, password.value, signal)
+      : mode.value === 'password'
+        ? await loginWithPassword(address, password.value, signal)
+        : await loginWithCode(address, code.value, signal)
     if (seq !== requestSeq) return
     session.signIn(result)
     emit('signed-in')
@@ -335,10 +354,10 @@ async function submit() {
       </button>
     </div>
     <div class="login-body">
-      <h2 id="login-title" ref="title" tabindex="-1">登录公开资料库</h2>
+      <h2 id="login-title" ref="title" tabindex="-1">{{ view === 'login' ? '登录公开资料库' : '注册ACGBox' }}</h2>
       <p class="login-context">浏览目录和作品无需登录，登录只在当前标签页建立账号会话。</p>
 
-      <div class="login-tabs" role="tablist" aria-label="账号入口" @keydown="onTabKeydown">
+      <div v-if="view === 'login'" class="login-tabs" role="tablist" aria-label="邮箱登录方式" @keydown="onTabKeydown">
         <button
           id="login-tab-password"
           ref="tabPassword"
@@ -361,23 +380,14 @@ async function submit() {
           :tabindex="mode === 'code' ? 0 : -1"
           @click="setMode('code')"
         >邮箱验证码</button>
-        <button
-          id="login-tab-register"
-          ref="tabRegister"
-          class="login-tab"
-          type="button"
-          role="tab"
-          aria-controls="login-panel"
-          :aria-selected="mode === 'register'"
-          :tabindex="mode === 'register' ? 0 : -1"
-          @click="setMode('register')"
-        >注册账号</button>
       </div>
 
       <div
-        id="login-panel"
-        role="tabpanel"
-        :aria-labelledby="`login-tab-${mode}`"
+        class="login-page"
+        :class="{ 'login-page-register': view === 'register' }"
+        :id="view === 'login' ? 'login-panel' : 'register-panel'"
+        :role="view === 'login' ? 'tabpanel' : undefined"
+        :aria-labelledby="view === 'login' ? `login-tab-${mode}` : undefined"
       >
         <template v-if="registeredAccount">
           <div class="login-fields">
@@ -405,7 +415,7 @@ async function submit() {
                   @input="onEmailInput"
                 >
                 <button
-                  v-if="mode === 'code' || mode === 'register'"
+                  v-if="view === 'register' || mode === 'code'"
                   class="login-send"
                   type="button"
                   :disabled="sendDisabled"
@@ -416,8 +426,8 @@ async function submit() {
               <p v-if="notice" class="login-code-note" role="status">{{ notice }}</p>
             </div>
 
-            <div v-if="mode !== 'password'" class="login-field">
-              <label for="login-code">{{ mode === 'register' ? '邮箱验证码' : '验证码' }}</label>
+            <div v-if="view === 'register' || mode === 'code'" class="login-field">
+              <label for="login-code">{{ view === 'register' ? '邮箱验证码' : '验证码' }}</label>
               <input
                 id="login-code"
                 ref="codeInput"
@@ -432,7 +442,7 @@ async function submit() {
                 @input="onCodeInput"
               >
             </div>
-            <div v-if="mode !== 'code'" class="login-field">
+            <div v-if="view === 'register' || mode === 'password'" class="login-field">
               <label for="login-password">密码</label>
               <div class="login-input-action">
                 <input
@@ -441,7 +451,7 @@ async function submit() {
                   v-model="password"
                   :type="passwordVisible ? 'text' : 'password'"
                   maxlength="72"
-                  :placeholder="mode === 'register' ? '请设置登录密码' : '请输入账号密码'"
+                  :placeholder="view === 'register' ? '请设置登录密码' : '请输入账号密码'"
                   :aria-invalid="secretError ? 'true' : undefined"
                   :aria-describedby="secretError ? 'login-secret-error' : undefined"
                   @input="secretError = ''"
@@ -460,6 +470,12 @@ async function submit() {
           <p v-if="secretError" id="login-secret-error" class="login-error" role="alert">{{ secretError }}</p>
           <p v-if="requestError" class="login-error login-request-error" role="alert">{{ requestError }}</p>
           <button class="login-submit" type="submit" :disabled="submitting || sending">{{ submitLabel }}</button>
+          <p v-if="view === 'login'" class="login-switch">
+            还没有账号？<button class="login-switch-link" type="button" @click="switchView('register')">注册</button>
+          </p>
+          <p v-else class="login-switch">
+            已有账号？<button class="login-switch-link" type="button" @click="switchView('login')">登录</button>
+          </p>
         </form>
       </div>
     </div>
