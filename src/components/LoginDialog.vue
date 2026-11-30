@@ -286,7 +286,7 @@ async function getProof(scene: CaptchaScene, seq: number, signal: AbortSignal, r
 
 function captchaErrorText(error: unknown, fallback: string) {
   if (error instanceof WebAuthError) {
-    if (error.code === authCodes.captchaRequired) return '请完成人机验证后重试。'
+    if (error.code === authCodes.captchaRequired) return '密码或账号错误，请检查输入。'
     if (error.code === authCodes.captchaInvalid) return '人机验证已失效，请重新验证。'
     if (error.code === authCodes.captchaUnavailable) return captchaUnavailable
   }
@@ -452,8 +452,7 @@ async function submit() {
       </button>
     </div>
     <div class="login-body">
-      <h2 id="login-title" ref="title" tabindex="-1">{{ view === 'login' ? '登录公开资料库' : '注册ACGBox' }}</h2>
-      <p class="login-context">浏览目录和作品无需登录，登录只在当前标签页建立账号会话。</p>
+      <h2 id="login-title" ref="title" tabindex="-1">{{ view === 'login' ? '登录ACGBox' : '注册ACGBox' }}</h2>
 
       <div v-if="view === 'login'" class="login-tabs" role="tablist" aria-label="邮箱登录方式" @keydown="onTabKeydown">
         <button
@@ -507,7 +506,7 @@ async function submit() {
                   maxlength="254"
                   spellcheck="false"
                   autocapitalize="none"
-                  placeholder="reader@example.com"
+                  placeholder="请输入邮箱"
                   :aria-invalid="emailError ? 'true' : undefined"
                   :aria-describedby="emailError ? 'login-email-error' : undefined"
                   @input="onEmailInput"
