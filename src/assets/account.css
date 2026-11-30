@@ -368,7 +368,7 @@
   margin-top: 10px;
 }
 
-/* 保留腾讯云内嵌验证的原始尺寸，极窄或横屏时仍可滚动操作。 */
+/* 保留天爱滑块的原始坐标尺寸，极窄或横屏时仍可滚动操作。 */
 .captcha-dialog {
   width: min(354px, calc(100% - 16px));
 }
@@ -380,13 +380,44 @@
 
 .captcha-body {
   padding: 14px min(14px, 2vw);
-  overflow-x: auto;
+  text-align: center;
 }
 
 .captcha-mount {
-  width: 300px;
-  min-height: 230px;
+  width: 318px;
+  max-width: 100%;
+  overflow-x: auto;
   margin: 0 auto;
+}
+
+.captcha-mount #tianai-captcha-parent {
+  height: auto;
+  box-shadow: none;
+}
+
+.captcha-mount #tianai-captcha-bg-img {
+  background: var(--catalog-raised);
+}
+
+.captcha-mount .slider-bottom {
+  display: none;
+}
+
+.captcha-mount #tianai-captcha-slider-move-btn:focus-visible {
+  outline-offset: -3px;
+}
+
+.captcha-feedback:not(:empty) {
+  margin-top: 8px;
+}
+
+.captcha-refresh {
+  min-height: 38px;
+}
+
+.captcha-refresh:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .login-submit {

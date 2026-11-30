@@ -1,53 +1,61 @@
-// 腾讯云组件按需加载。载入失败后清除缓存，允许用户手动重试。
-const sdkUrl = 'https://turing.captcha.qcloud.com/TJCaptcha.js'
+import type { CaptchaChallenge } from '@/api/session'
+
 export const captchaUnavailable = '人机验证暂时不可用，请稍后重试。'
 
-interface TencentCaptchaResult {
-  ret: number
-  ticket?: string
-  randstr?: string
-  errorCode?: number
+interface SliderOptions {
+  bindEl: string
+  requestCaptchaData(): Promise<{ code: 200; data: CaptchaChallenge }>
+  validCaptcha(id: string, data: object): void
+  onReady(): void
+  onError(error: unknown): void
 }
 
-interface TencentCaptchaWidget {
-  show(): void
-  destroy(): void
+interface SliderWidget {
+  init(): void
+  destroyWindow(): void
 }
 
-type TencentCaptchaConstructor = new (
-  target: HTMLElement,
-  appId: string,
-  callback: (result: TencentCaptchaResult) => void,
-  options: { type: 'embed'; userLanguage: string; showFn: () => void },
-) => TencentCaptchaWidget
+type SliderConstructor = new (
+  options: SliderOptions,
+  style: { logoUrl: null; i18n: { slider_title: string } },
+) => SliderWidget
 
-const host = window as Window & { TencentCaptcha?: TencentCaptchaConstructor }
-let sdk: Promise<TencentCaptchaConstructor> | undefined
+const host = window as Window & { TAC?: SliderConstructor }
+let sdk: Promise<SliderConstructor> | undefined
 
-export function loadTencentCaptcha(): Promise<TencentCaptchaConstructor> {
-  if (host.TencentCaptcha) return Promise.resolve(host.TencentCaptcha)
-  return sdk ??= new Promise<TencentCaptchaConstructor>((resolve, reject) => {
+// 只从本站加载锁定版本的天爱资源，失败时可重新加载。
+export function loadSlider(): Promise<SliderConstructor> {
+  return sdk ??= new Promise<SliderConstructor>((resolve, reject) => {
     const script = document.createElement('script')
+    const style = document.createElement('link')
     const timer = window.setTimeout(fail, 12_000)
+    const base = `${import.meta.env.BASE_URL}tac/`
+    let loaded = 0
 
     function fail() {
       window.clearTimeout(timer)
       script.remove()
+      style.remove()
       reject(new Error(captchaUnavailable))
     }
 
-    script.src = sdkUrl
-    script.async = true
-    script.onload = () => {
-      if (!host.TencentCaptcha) {
+    function done() {
+      if (++loaded !== 2) return
+      if (!host.TAC) {
         fail()
         return
       }
       window.clearTimeout(timer)
-      resolve(host.TencentCaptcha)
+      resolve(host.TAC)
     }
-    script.onerror = fail
-    document.head.append(script)
+
+    script.src = `${base}js/tac.min.js`
+    script.async = true
+    style.href = `${base}css/tac.css`
+    style.rel = 'stylesheet'
+    script.onload = style.onload = done
+    script.onerror = style.onerror = fail
+    document.head.append(style, script)
   }).catch((error: unknown) => {
     sdk = undefined
     throw error

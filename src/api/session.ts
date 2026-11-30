@@ -20,12 +20,18 @@ export type CaptchaScene = 'registerCode' | 'loginCode' | 'passwordRetry'
 
 export interface CaptchaProof {
   captchaTicket: string
-  captchaRandstr: string
 }
 
-interface CaptchaConfig {
-  enabled: boolean
-  sceneIds?: Partial<Record<CaptchaScene, string>>
+// 天爱 Web SDK 1.5.6 使用的原生滑块载荷，图片由站内服务内联返回。
+export interface CaptchaChallenge {
+  id: string
+  type: 'SLIDER'
+  backgroundImage: string
+  templateImage: string
+  backgroundImageWidth: number
+  backgroundImageHeight: number
+  templateImageWidth: number
+  templateImageHeight: number
 }
 
 export const authCodes = {
@@ -78,16 +84,37 @@ function postWeb<T>(path: string, body: object, signal: AbortSignal, label = '�
 }
 
 // 只在确有验证需求时读取配置，只有服务端明确关闭才沿用无票据流程。
-export async function getCaptchaScene(scene: CaptchaScene, signal: AbortSignal) {
-  const config = await requestWeb<CaptchaConfig>('auth/captcha-config', {
+export async function getCaptchaConfig(signal: AbortSignal) {
+  const config = await requestWeb<{ enabled: boolean }>('auth/captcha-config', {
     signal,
     cache: 'no-store',
     headers: { Accept: 'application/json' },
   }, '人机验证')
-  if (config?.enabled === false) return null
-  const sceneId = config?.sceneIds?.[scene]
-  if (config?.enabled === true && typeof sceneId === 'string' && sceneId.trim()) return sceneId.trim()
+  if (typeof config?.enabled === 'boolean') return config.enabled
   throw new Error('人机验证配置不可用，请稍后重试。')
+}
+
+export async function getCaptchaChallenge(scene: CaptchaScene, signal: AbortSignal) {
+  const params = new URLSearchParams({ scene })
+  const challenge = await requestWeb<CaptchaChallenge>(`auth/captcha/challenge?${params}`, {
+    signal,
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  }, '人机验证')
+  const raster = /^data:image\/(?:png|jpe?g|webp);base64,/i
+  if (challenge?.type !== 'SLIDER' || !challenge.id ||
+    !raster.test(challenge.backgroundImage) || !raster.test(challenge.templateImage)) {
+    throw new Error('滑块图片暂不可用，请更换拼图。')
+  }
+  return challenge
+}
+
+// 轨迹保持 SDK 原生结构，验证成功只保留 ACGBox 签发的一次性票据。
+export async function verifyCaptcha(id: string, data: object, signal: AbortSignal) {
+  const proof = await postWeb<CaptchaProof>('auth/captcha/verify', { id, data }, signal, '人机验证')
+  if (typeof proof?.captchaTicket !== 'string' || !proof.captchaTicket)
+    throw new Error('人机验证结果不可用，请更换拼图。')
+  return { captchaTicket: proof.captchaTicket }
 }
 
 // 密码按提交原值传递，不移除空格也不转换大小写。

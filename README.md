@@ -33,6 +33,8 @@ npm install
 
 部署构建产物时，服务端需将目录路径 `/anime`、`/book` 和详情路径 `/anime/<id>`、`/book/<id>` 回退至 `index.html`，以支持直达与刷新。将 `/api/web/*` 转发至后端的 `/web/*`。
 
+公开站滑块验证按需从 `public/tac` 加载天爱 Web SDK 1.5.6，与后端核心库同版本。静态包来自[官方 1.5.6 标签](https://github.com/dromara/tianai-captcha/tree/89c064a29abd76bf0b253adbe7f31e8baf965e84/tianai-captcha-web-sdk)，[许可证](public/tac/LICENSE)随包保留。重新打包时，在上游源码根目录应用 `git apply --unidiff-zero <路径>/tac-1.5.6.patch`，再进入 `tianai-captcha-web-sdk` 执行 `npm ci --ignore-scripts` 和 `npm run buildprod`，将 `dist/tac` 的静态资源复制到本项目的 `public/tac`。[本站适配补丁](third-party/tac-1.5.6.patch)
+
 ### Compile and Hot-Reload for Development
 
 ```sh

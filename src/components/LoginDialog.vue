@@ -4,7 +4,7 @@
  * 切换页签、切换页面、修改邮箱或关闭时中止未完成的请求，避免旧响应改写当前表单。
  */
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { authCodes, getCaptchaScene, loginWithCode, loginWithPassword, registerAccount, sendLoginCode, sendRegisterCode, WebAuthError } from '@/api/session'
+import { authCodes, getCaptchaConfig, loginWithCode, loginWithPassword, registerAccount, sendLoginCode, sendRegisterCode, WebAuthError } from '@/api/session'
 import type { CaptchaProof, CaptchaScene } from '@/api/session'
 import { captchaUnavailable } from '@/api/captcha'
 import CaptchaDialog from '@/components/CaptchaDialog.vue'
@@ -21,8 +21,8 @@ const session = usePublicSession()
 // 服务端限制同一账号 60 秒重发、验证码 5 分钟有效，此处只做界面提示与冷却。
 const resendCooldown = 60_000
 const codeValidMinutes = 5
-// 腾讯云票据有效 5 分钟，密码票据只在当前表单内保留，不写入会话。
-const proofLifetime = 5 * 60_000
+// 站内票据有效 120 秒，只在当前表单内保留，不写入会话。
+const proofLifetime = 120_000
 // Gmail、163、QQ 等邮箱都可能把验证码投进垃圾邮件，所有域名使用同一句提醒。
 const spamFolderHint = '如果未收到验证码，请查看邮箱的「垃圾邮件」文件夹。'
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -268,11 +268,11 @@ function onTabKeydown(event: KeyboardEvent) {
 async function getProof(scene: CaptchaScene, seq: number, signal: AbortSignal) {
   verifying.value = true
   try {
-    const sceneId = await getCaptchaScene(scene, signal)
+    const enabled = await getCaptchaConfig(signal)
     if (seq !== requestSeq) return null
-    if (sceneId === null) return undefined
+    if (!enabled) return undefined
     if (!captchaDialog.value) throw new Error(captchaUnavailable)
-    return await captchaDialog.value.challenge(sceneId, signal)
+    return await captchaDialog.value.challenge(scene, signal)
   } finally {
     if (seq === requestSeq) verifying.value = false
   }

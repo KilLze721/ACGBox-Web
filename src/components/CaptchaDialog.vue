@@ -1,66 +1,78 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
-import { captchaUnavailable, loadTencentCaptcha } from '@/api/captcha'
-import type { CaptchaProof } from '@/api/session'
+import { captchaUnavailable, loadSlider } from '@/api/captcha'
+import { authCodes, getCaptchaChallenge, verifyCaptcha, WebAuthError } from '@/api/session'
+import type { CaptchaProof, CaptchaScene } from '@/api/session'
 import CatalogIcon from '@/components/CatalogIcon.vue'
 
 const dialog = ref<HTMLDialogElement>()
-const mount = ref<HTMLElement>()
-const ready = ref(false)
+const state = ref<'loading' | 'ready' | 'verifying' | 'error'>('loading')
+const feedback = ref('')
 let cancel: (() => void) | undefined
+let refresh: (() => void) | undefined
 
-// 嵌入同站模态弹窗，让验证码和键盘焦点留在原生弹窗的顶层。
-function challenge(sceneId: string, signal: AbortSignal): Promise<CaptchaProof | null> {
+// 每次更换拼图都取消旧请求，SDK 只采集轨迹，站内接口负责验码。
+function challenge(scene: CaptchaScene, signal: AbortSignal): Promise<CaptchaProof | null> {
   const modal = dialog.value
-  const target = mount.value
-  if (!modal || !target || signal.aborted) return Promise.resolve(null)
+  if (!modal || signal.aborted) return Promise.resolve(null)
 
-  ready.value = false
   modal.showModal()
-  return new Promise((resolve, reject) => {
-    let widget: InstanceType<Awaited<ReturnType<typeof loadTencentCaptcha>>> | undefined
-    let finished = false
-
-    const finish = (proof: CaptchaProof | null, error?: unknown) => {
-      if (finished) return
-      finished = true
-      cancel = undefined
-      signal.removeEventListener('abort', stop)
-      window.clearTimeout(timer)
-      try {
-        widget?.destroy()
-      } catch {
-        // 即使供应商组件清理失败，弹窗仍会关闭并移除内嵌内容。
-      }
-      target.replaceChildren()
-      modal.close()
-      if (error) reject(error)
-      else resolve(proof)
+  return new Promise((resolve) => {
+    let widget: InstanceType<Awaited<ReturnType<typeof loadSlider>>> | undefined
+    let attempt: AbortController | undefined
+    const clearAttempt = () => {
+      attempt?.abort()
+      widget?.destroyWindow()
+      widget = undefined
     }
-    const timer = window.setTimeout(() => finish(null, new Error(captchaUnavailable)), 18_000)
+    const finish = (proof: CaptchaProof | null) => {
+      clearAttempt()
+      cancel = undefined
+      refresh = undefined
+      signal.removeEventListener('abort', stop)
+      modal.close()
+      resolve(proof)
+    }
     const stop = () => finish(null)
     cancel = stop
     signal.addEventListener('abort', stop, { once: true })
 
-    void loadTencentCaptcha().then((TencentCaptcha) => {
-      if (finished) return
-      widget = new TencentCaptcha(target, sceneId, (result) => {
-        if (result.ret === 2) finish(null)
-        else if (result.ret === 0 && !result.errorCode && result.ticket &&
-          !result.ticket.startsWith('trerror_') && result.randstr) {
-          finish({ captchaTicket: result.ticket, captchaRandstr: result.randstr })
-        } else finish(null, new Error(captchaUnavailable))
-      }, {
-        type: 'embed',
-        userLanguage: 'zh-cn',
-        showFn: () => {
-          if (finished) return
-          window.clearTimeout(timer)
-          ready.value = true
-        },
-      })
-      if (!finished) widget.show()
-    }).catch(() => finish(null, new Error(captchaUnavailable)))
+    refresh = () => {
+      clearAttempt()
+      attempt = new AbortController()
+      const current = attempt.signal
+      feedback.value = ''
+      state.value = 'loading'
+      const fail = (error: unknown) => {
+        if (current.aborted) return
+        feedback.value = error instanceof WebAuthError && error.code === authCodes.captchaInvalid
+          ? '验证未通过或已过期，请更换拼图。'
+          : error instanceof Error ? error.message : captchaUnavailable
+        state.value = 'error'
+        clearAttempt()
+      }
+      void loadSlider().then((Slider) => {
+        if (current.aborted) return
+        widget = new Slider({
+          bindEl: '#login-captcha-mount',
+          requestCaptchaData: async () => {
+            const payload = await getCaptchaChallenge(scene, current)
+            return { code: 200, data: payload }
+          },
+          onReady: () => { if (!current.aborted) state.value = 'ready' },
+          validCaptcha: (id, data) => {
+            if (current.aborted || state.value !== 'ready') return
+            state.value = 'verifying'
+            void verifyCaptcha(id, data, current).then((proof) => {
+              if (!current.aborted) finish(proof)
+            }).catch(fail)
+          },
+          onError: fail,
+        }, { logoUrl: null, i18n: { slider_title: '拖动滑块完成拼图' } })
+        widget.init()
+      }).catch(fail)
+    }
+    refresh()
   })
 }
 
@@ -89,8 +101,12 @@ function handleNativeCancel() {
       </button>
     </div>
     <div class="captcha-body">
-      <p v-if="!ready" class="login-code-note" role="status">正在加载验证…</p>
-      <div ref="mount" class="captcha-mount"></div>
+      <div id="login-captcha-mount" class="captcha-mount" :aria-busy="state === 'loading' || state === 'verifying'"></div>
+      <p v-if="state === 'error'" class="login-error captcha-feedback" role="alert">{{ feedback }}</p>
+      <p v-else class="login-code-note captcha-feedback" role="status">
+        {{ state === 'loading' ? '正在加载拼图…' : state === 'verifying' ? '正在验证…' : '' }}
+      </p>
+      <button class="login-switch-link captcha-refresh" type="button" :disabled="state === 'verifying'" @click="refresh?.()">更换拼图</button>
     </div>
   </dialog>
 </template>

@@ -1,0 +1,116 @@
+diff --git a/tianai-captcha-web-sdk/src/captcha/config/config.js b/tianai-captcha-web-sdk/src/captcha/config/config.js
+index 862d5ed..eb3dba3 100644
+--- a/tianai-captcha-web-sdk/src/captcha/config/config.js
++++ b/tianai-captcha-web-sdk/src/captcha/config/config.js
+@@ -8 +8 @@ class CaptchaConfig {
+-        if (!args.requestCaptchaDataUrl) {
++        if (!args.requestCaptchaDataUrl && !args.requestCaptchaData) {
+@@ -11 +11 @@ class CaptchaConfig {
+-        if (!args.validCaptchaUrl) {
++        if (!args.validCaptchaUrl && !args.validCaptcha) {
+@@ -17,0 +18,5 @@ class CaptchaConfig {
++        // 接入项目可沿用自身的 HTTP 包装和请求取消机制。
++        if (args.requestCaptchaData) this.requestCaptchaData = args.requestCaptchaData;
++        if (args.validCaptcha) this.validCaptcha = args.validCaptcha;
++        this.onReady = args.onReady;
++        this.onError = args.onError;
+diff --git a/tianai-captcha-web-sdk/src/captcha/captcha.js b/tianai-captcha-web-sdk/src/captcha/captcha.js
+index d2e5c8f..00e30ed 100644
+--- a/tianai-captcha-web-sdk/src/captcha/captcha.js
++++ b/tianai-captcha-web-sdk/src/captcha/captcha.js
+@@ -118,0 +119 @@ class TianAiCaptcha {
++            this.domTemplate = undefined;
+@@ -122,0 +124 @@ class TianAiCaptcha {
++        const captcha = this.C;
+@@ -124,2 +126 @@ class TianAiCaptcha {
+-
+-            this.C.el.css("transform", "translateX(0)")
++            if (this.C === captcha) captcha.el.css("transform", "translateX(0)")
+@@ -130 +131,4 @@ class TianAiCaptcha {
+-        this.config.requestCaptchaData().then(data => {
++        const activeWindow = this.domTemplate;
++        this.config.requestCaptchaData().then(async data => {
++            // 关闭或刷新后，旧请求不得重新挂载控件。
++            if (this.domTemplate !== activeWindow) return;
+@@ -165,0 +170,2 @@ class TianAiCaptcha {
++            if (captcha.ready) await captcha.ready;
++            if (this.C !== captcha) return;
+@@ -166,0 +173,3 @@ class TianAiCaptcha {
++            this.config.onReady?.();
++        }).catch(error => {
++            if (this.domTemplate === activeWindow) this.config.onError?.(error);
+diff --git a/tianai-captcha-web-sdk/src/captcha/slider/slider.js b/tianai-captcha-web-sdk/src/captcha/slider/slider.js
+index b8ec976..0fb737f 100644
+--- a/tianai-captcha-web-sdk/src/captcha/slider/slider.js
++++ b/tianai-captcha-web-sdk/src/captcha/slider/slider.js
+@@ -7,0 +8,2 @@ import {
++    move,
++    up,
+@@ -62,3 +64,12 @@ class Slider extends CommonCaptcha{
+-        // 按钮绑定事件
+-        this.el.find("#tianai-captcha-slider-move-btn").mousedown(down.bind(null,this));
+-        this.el.find("#tianai-captcha-slider-move-btn").touchstart( down.bind(null,this));
++        const control = this.el.find("#tianai-captcha-slider-move-btn").getTarget();
++        const beginDrag = event => {
++            if (this.currentCaptchaData?.currentCaptchaId && !this.keyboardActive) down(this, event);
++        };
++        control.addEventListener("mousedown", beginDrag);
++        control.addEventListener("touchstart", beginDrag, {passive: true});
++        control.setAttribute("role", "slider");
++        control.setAttribute("aria-label", "拼图位置，用左右方向键移动，按回车确认");
++        control.setAttribute("aria-valuemin", "0");
++        control.setAttribute("aria-valuemax", "242");
++        control.setAttribute("aria-valuenow", "0");
++        control.addEventListener("keydown", event => this.handleKey(event));
+@@ -68 +79,3 @@ class Slider extends CommonCaptcha{
+-        this.loadCaptchaForData(this, captchaData);
++        this.ready = this.loadCaptchaForData(this, captchaData).then(() => {
++            if (control.isConnected) control.tabIndex = 0;
++        });
+@@ -82,0 +96,23 @@ class Slider extends CommonCaptcha{
++    // 键盘每次移动记录用户实际按键和时间，沿用原生滑块轨迹与服务端验码。
++    handleKey(event) {
++        const data = this.currentCaptchaData;
++        if (!data?.currentCaptchaId) return;
++        const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
++        if (!direction && event.key !== "Enter" && event.key !== " ") return;
++        event.preventDefault();
++        if (direction) {
++            if (!this.keyboardActive && data.trackList.length) return;
++            if (!this.keyboardActive) {
++                this.keyboardActive = true;
++                down(this, {pageX: 0, pageY: 0});
++                destroyEvent(this);
++            }
++            const step = direction * (event.shiftKey ? 5 : 1);
++            const next = Math.max(0, Math.min(data.end, (data.moveX || 0) + step));
++            move(this, {pageX: next, pageY: 0});
++        } else if (this.keyboardActive && data.moveX > 0) {
++            this.keyboardActive = false;
++            up(this, {pageX: data.moveX, pageY: 0});
++        }
++    }
++
+@@ -88 +124,2 @@ class Slider extends CommonCaptcha{
+-        destroyEvent();
++        destroyEvent(this);
++        this.keyboardActive = false;
+@@ -92 +129,3 @@ class Slider extends CommonCaptcha{
+-        this.el.find("#tianai-captcha-slider-move-btn").css("transform", "translate(" + moveX + "px, 0px)")
++        const control = this.el.find("#tianai-captcha-slider-move-btn");
++        control.css("transform", "translate(" + moveX + "px, 0px)");
++        control.attr("aria-valuenow", moveX);
+@@ -116 +155,2 @@ class Slider extends CommonCaptcha{
+-        bgImg.on("load",() => {
++        // 两张图片都解码后再读取尺寸，防止模板尚未加载时出现零宽高。
++        return Promise.all([bgImg.getTarget().decode(), sliderImg.getTarget().decode()]).then(() => {
+diff --git a/tianai-captcha-web-sdk/webpack.config.js b/tianai-captcha-web-sdk/webpack.config.js
+index e7d556d..f4a2da1 100644
+--- a/tianai-captcha-web-sdk/webpack.config.js
++++ b/tianai-captcha-web-sdk/webpack.config.js
+@@ -59 +58,0 @@ const commonConfig = {
+-        new webpack.HotModuleReplacementPlugin(),
+@@ -75 +74,2 @@ module.exports = (env, argv) => {
+-        return merge(commonConfig, devConfig);
++        // 热更新只用于 SDK 开发，生产静态包不包含该运行时。
++        return merge(commonConfig, devConfig, {plugins: [new webpack.HotModuleReplacementPlugin()]});
