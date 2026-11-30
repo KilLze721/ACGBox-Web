@@ -1,11 +1,11 @@
-import type { CaptchaChallenge } from '@/api/session'
+import type { CaptchaChallenge, CaptchaTrack } from '@/api/session'
 
 export const captchaUnavailable = '人机验证暂时不可用，请稍后重试。'
 
 interface SliderOptions {
   bindEl: string
   requestCaptchaData(): Promise<{ code: 200; data: CaptchaChallenge }>
-  validCaptcha(id: string, data: object): void
+  validCaptcha(id: string, data: CaptchaTrack): void
   onReady(): void
   onError(error: unknown): void
 }

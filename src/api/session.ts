@@ -34,6 +34,17 @@ export interface CaptchaChallenge {
   templateImageHeight: number
 }
 
+// 天爱回调中的手势采样与图片尺寸使用同一套原生类型。
+export interface CaptchaTrack {
+  bgImageWidth: number
+  bgImageHeight: number
+  templateImageWidth: number
+  templateImageHeight: number
+  startTime: number
+  stopTime: number
+  trackList: { x: number; y: number; type: string; t: number }[]
+}
+
 export const authCodes = {
   rateLimited: 429,
   captchaRequired: 4601,
@@ -109,9 +120,14 @@ export async function getCaptchaChallenge(scene: CaptchaScene, signal: AbortSign
   return challenge
 }
 
-// 轨迹保持 SDK 原生结构，验证成功只保留 ACGBox 签发的一次性票据。
-export async function verifyCaptcha(id: string, data: object, signal: AbortSignal) {
-  const proof = await postWeb<CaptchaProof>('auth/captcha/verify', { id, data }, signal, '人机验证')
+// SDK 鼠标和触摸采样使用页面坐标，服务端校验要求以本次按下点为原点。
+export async function verifyCaptcha(id: string, data: CaptchaTrack, signal: AbortSignal) {
+  const origin = data.trackList[0]
+  const track = origin ? {
+    ...data,
+    trackList: data.trackList.map((point) => ({ ...point, x: point.x - origin.x, y: point.y - origin.y })),
+  } : data
+  const proof = await postWeb<CaptchaProof>('auth/captcha/verify', { id, data: track }, signal, '人机验证')
   if (typeof proof?.captchaTicket !== 'string' || !proof.captchaTicket)
     throw new Error('人机验证结果不可用，请更换拼图。')
   return { captchaTicket: proof.captchaTicket }
