@@ -61,7 +61,7 @@ export class WebAuthError extends Error {
 }
 
 // 普通业务错误在 HTTP 200 中返回，验证码提交限流也会使用 HTTP 429。
-async function requestWeb<T>(path: string, options: RequestInit & { signal: AbortSignal }, label: string): Promise<T | null> {
+export async function requestWeb<T>(path: string, options: RequestInit & { signal: AbortSignal }, label: string): Promise<T | null> {
   let response: Response
   try {
     response = await fetch(`/api/web/${path}`, options)
@@ -71,6 +71,7 @@ async function requestWeb<T>(path: string, options: RequestInit & { signal: Abor
     throw new Error('网络异常，请检查网络连接后重试。')
   }
   const limited = response.status === authCodes.rateLimited
+  if (response.status === 401) throw new WebAuthError(`${label}服务暂时不可用，请稍后重试。`, 401)
   if (!response.ok && !limited) throw new Error(`${label}服务暂时不可用，请稍后重试。`)
 
   let result: WebResult<T & { retryAfterSeconds?: number }> | null = null

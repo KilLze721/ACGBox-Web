@@ -1,19 +1,21 @@
 <script setup lang="ts">
 // 页头账号入口：未登录时打开同一个登录弹窗，已登录时展开用户名与退出菜单。
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import CatalogIcon from '@/components/CatalogIcon.vue'
+import PublicAvatar from '@/components/PublicAvatar.vue'
+import { usePublicProfile } from '@/stores/profile'
 import { usePublicSession } from '@/stores/session'
 
 const emit = defineEmits<{ login: [] }>()
 
 const session = usePublicSession()
+const profile = usePublicProfile()
+const route = useRoute()
+const router = useRouter()
 const expanded = ref(false)
 const button = ref<HTMLButtonElement>()
 const menu = ref<HTMLElement>()
-
-const username = computed(() => session.user?.username ?? '')
-// 头像使用用户名首字，未登录时退回普通线性图标。
-const initial = computed(() => username.value.trim().slice(0, 1).toUpperCase())
 
 async function toggle() {
   // 先让入口获得焦点，登录弹窗关闭时才能把焦点原样还回来。
@@ -46,14 +48,31 @@ function onPointerDown(event: PointerEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeMenu(true)
+    return
+  }
+  // 在两项菜单操作之间使用方向键移动焦点。
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  const items = Array.from(menu.value?.querySelectorAll('button') ?? [])
+  const current = items.findIndex((item) => item === document.activeElement)
+  if (current < 0) return
   event.preventDefault()
-  closeMenu(true)
+  const direction = event.key === 'ArrowDown' ? 1 : -1
+  items[(current + direction + items.length) % items.length]?.focus()
 }
 
-function signOut() {
-  session.signOut()
+function editProfile() {
   closeMenu(true)
+  void router.push({ name: 'edit-profile' })
+}
+
+async function signOut() {
+  closeMenu(true)
+  // 编辑页先走离开确认，继续编辑时保留当前登录状态。
+  if (route.name === 'edit-profile' && await router.push({ name: 'anime' })) return
+  session.signOut()
 }
 
 watch(expanded, (open) => {
@@ -84,16 +103,19 @@ onBeforeUnmount(() => {
       class="account-avatar"
       :class="{ 'is-signed-in': session.signedIn }"
       type="button"
-      :aria-label="session.signedIn ? `账号菜单，${username}` : '登录公开资料库'"
+      :aria-label="session.signedIn ? `账号菜单，${profile.displayName}` : '登录公开资料库'"
       :aria-haspopup="session.signedIn ? 'menu' : undefined"
       :aria-expanded="session.signedIn ? expanded : undefined"
       @click="toggle"
     >
-      <span v-if="session.signedIn" aria-hidden="true">{{ initial }}</span>
+      <PublicAvatar v-if="session.signedIn" :name="profile.displayName" :url="profile.profile?.avatarUrl" />
       <CatalogIcon v-else name="user" />
     </button>
     <div v-if="expanded" ref="menu" class="account-menu" role="menu" aria-label="账号菜单">
-      <p class="account-name">{{ username }}</p>
+      <p class="account-name">{{ profile.displayName }}</p>
+      <button class="account-edit" type="button" role="menuitem" @click="editProfile">
+        <CatalogIcon name="pen" />编辑资料
+      </button>
       <button class="account-signout" type="button" role="menuitem" @click="signOut">退出登录</button>
     </div>
   </div>

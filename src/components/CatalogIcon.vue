@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 沿用原型的线性图标，交互名称由按钮或链接提供。
-type Icon = 'left' | 'right' | 'down' | 'back' | 'copy' | 'external' | 'close' | 'user' | 'mail' | 'eye' | 'eye-off'
+type Icon = 'left' | 'right' | 'down' | 'back' | 'copy' | 'external' | 'close' | 'user' | 'mail' | 'eye' | 'eye-off' | 'pen' | 'upload'
 defineProps<{ name: Icon }>()
 const paths: Record<Icon, string> = {
   left: 'm15 6-6 6 6 6',
@@ -15,6 +15,8 @@ const paths: Record<Icon, string> = {
   mail: 'M4 6.5h16v11H4zM4.5 7l7.5 5.5L19.5 7',
   eye: 'M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6ZM12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8',
   'eye-off': 'm3 3 18 18M10 6.2a10.7 10.7 0 0 1 2-.2c6 0 9.5 6 9.5 6a14 14 0 0 1-3 3.3M6.1 8.1A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.4 0 2.7-.3 3.8-.8',
+  pen: 'm15 5 4 4M4 20l1-5L16.5 3.5a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2L9 19z',
+  upload: 'M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5',
 }
 </script>
 

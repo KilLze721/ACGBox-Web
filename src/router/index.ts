@@ -24,6 +24,12 @@ const router = createRouter({
     },
     // 两类作品共用详情页，路由类别和作品 ID 决定公开接口。
     {
+      path: '/settings/profile',
+      name: 'edit-profile',
+      component: () => import('@/views/EditProfileView.vue'),
+      meta: { title: '编辑资料' },
+    },
+    {
       path: '/:kind(anime|book)/:id',
       name: 'work-detail',
       component: () => import('@/views/WorkDetailView.vue'),

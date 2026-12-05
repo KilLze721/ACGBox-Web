@@ -12,6 +12,10 @@ const route = useRoute()
 // 目录与详情共用一个登录弹窗，登录前后都不改变当前路由和筛选条件。
 const loginOpen = ref(false)
 
+function openLogin() {
+  loginOpen.value = true
+}
+
 // 查看详情时继续标记当前作品的分类。
 function navCurrent(kind: 'anime' | 'book') {
   if (route.name === kind) return 'page'
@@ -69,7 +73,9 @@ function navCurrent(kind: 'anime' | 'book') {
     </div>
   </header>
   <main class="wrap">
-    <RouterView />
+    <RouterView v-slot="{ Component }">
+      <component :is="Component" v-bind="route.name === 'edit-profile' ? { onRequestLogin: openLogin } : {}" />
+    </RouterView>
   </main>
   <LoginDialog v-model:open="loginOpen" />
 </template>

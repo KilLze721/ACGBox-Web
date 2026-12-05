@@ -37,6 +37,23 @@
   border-color: var(--catalog-accent-line);
 }
 
+/* 页头与资料预览共用圆形头像，图片失效时显示底色和首字。 */
+.public-avatar {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.public-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .account-menu {
   position: absolute;
   z-index: 3;
@@ -79,6 +96,12 @@
 
 .account-menu button:focus-visible {
   outline-offset: -2px;
+}
+
+.account-menu .account-edit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 
 /* 弹窗内容随视口滚动，关闭入口固定在头部。 */
