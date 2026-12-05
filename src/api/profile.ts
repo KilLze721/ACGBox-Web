@@ -55,3 +55,21 @@ export function saveProfile(token: string, draft: ProfileDraft, signal: AbortSig
   const body = new Blob(parts, { type: `multipart/form-data; boundary=${boundary}` })
   return requestProfile(token, signal, body)
 }
+
+// 收藏可见性单独读写，使用当前公开站会话，与头像表单无关。
+export async function requestCollectionVisibility(token: string, signal: AbortSignal, collectionPublic?: boolean) {
+  const saving = collectionPublic !== undefined
+  const result = await requestWeb<{ collectionPublic: boolean }>('account/collection-visibility', {
+    signal,
+    method: saving ? 'POST' : 'GET',
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(saving ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: saving ? JSON.stringify({ collectionPublic }) : undefined,
+  }, '隐私设置')
+  if (typeof result?.collectionPublic !== 'boolean') throw new Error('隐私设置服务返回异常，请稍后重试。')
+  return result.collectionPublic
+}

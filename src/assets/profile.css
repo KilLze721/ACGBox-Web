@@ -187,6 +187,41 @@ textarea.profile-input {
   padding-block: 10px;
 }
 
+/* 隐私选项与资料表单分开，用颜色标记服务端确认的选项。 */
+.profile-privacy {
+  margin-top: 20px;
+}
+
+.profile-privacy .profile-row .profile-note:first-child {
+  margin-top: 0;
+}
+
+.profile-privacy-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.profile-privacy .profile-privacy-option {
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.profile-privacy-option[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
+  border-color: var(--catalog-accent-line);
+}
+
+.profile-privacy-option[aria-disabled='true'] {
+  cursor: wait;
+}
+
+.profile-privacy [role='alert'] + button {
+  margin-top: 7px;
+}
+
 .profile-identity-line {
   min-width: 0;
   overflow-wrap: anywhere;

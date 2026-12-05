@@ -82,5 +82,5 @@ export const usePublicProfile = defineStore('publicProfile', () => {
     }
   }, { immediate: true, flush: 'sync' })
 
-  return { profile, displayName, loading, saving, expired, loadError, refresh, save }
+  return { profile, displayName, loading, saving, expired, loadError, refresh, save, expire }
 })

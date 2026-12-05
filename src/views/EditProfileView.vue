@@ -4,6 +4,7 @@ import { onBeforeRouteLeave, RouterLink } from 'vue-router'
 import type { ProfileAvatarAction } from '@/api/profile'
 import AvatarCropDialog from '@/components/AvatarCropDialog.vue'
 import CatalogIcon from '@/components/CatalogIcon.vue'
+import ProfilePrivacySettings from '@/components/ProfilePrivacySettings.vue'
 import PublicAvatar from '@/components/PublicAvatar.vue'
 import { usePublicProfile } from '@/stores/profile'
 import { usePublicSession } from '@/stores/session'
@@ -272,6 +273,8 @@ async function submit() {
       </div>
       <AvatarCropDialog ref="crop" />
     </form>
+
+    <ProfilePrivacySettings v-if="session.signedIn" />
 
     <dialog ref="leaveDialog" class="login-dialog profile-dialog" aria-labelledby="profile-leave-title">
       <h2 id="profile-leave-title">放弃未保存的修改？</h2>
