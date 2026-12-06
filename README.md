@@ -29,7 +29,7 @@ See [Vite Configuration Reference](https://vite.dev/config/).
 npm install
 ```
 
-公开目录和作品详情使用同源的 `/api/web/anime` 与 `/api/web/book`，浏览无需登录。Vite 开发端口为 `5175`，预览端口为 `4174`。两者默认将公开请求转发至 `http://localhost:8080`，并在转发时去掉 `/api`。需要使用其他本地或测试后端时，可在 `.env.local` 设置 `ACGBOX_API_TARGET`。
+公开目录和作品详情使用同源的 `/api/web/anime` 与 `/api/web/book`，浏览无需登录。Vite 开发地址为 `http://localhost:4175`，预览端口为 `4174`。两者默认将公开请求转发至 `http://localhost:8080`，并在转发时去掉 `/api`。需要使用其他本地或测试后端时，可在 `.env.local` 设置 `ACGBOX_API_TARGET`。
 
 部署构建产物时，服务端需将目录路径 `/anime`、`/book`、详情路径 `/anime/<id>`、`/book/<id>` 和本人资料设置 `/settings/profile` 回退至 `index.html`，以支持直达与刷新。将 `/api/web/*` 转发至后端的 `/web/*`。
 
