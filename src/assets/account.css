@@ -55,6 +55,10 @@
 }
 
 .account-menu {
+  /* 昵称与操作文字共用起点，图标统一占左侧一列。 */
+  --account-menu-inset: 10px;
+  --account-menu-icon: 18px;
+  --account-menu-gap: 8px;
   position: absolute;
   z-index: 3;
   top: calc(100% + 8px);
@@ -68,22 +72,27 @@
 }
 
 .account-name {
-  margin: 6px 10px 4px;
+  margin: 6px var(--account-menu-inset) 4px;
+  padding-inline-start: calc(var(--account-menu-icon) + var(--account-menu-gap));
   color: var(--muted);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
 
 .account-menu button {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--account-menu-gap);
   width: 100%;
   min-height: 38px;
-  padding: 6px 10px;
+  padding: 6px var(--account-menu-inset);
   color: var(--ink);
   background: none;
   border: 0;
   border-radius: 8px;
   font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
 }
@@ -98,10 +107,10 @@
   outline-offset: -2px;
 }
 
-.account-menu .account-edit {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+.account-menu .catalog-icon {
+  flex: none;
+  width: var(--account-menu-icon);
+  height: var(--account-menu-icon);
 }
 
 /* 弹窗内容随视口滚动，关闭入口固定在头部。 */

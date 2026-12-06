@@ -53,7 +53,7 @@ function onKeydown(event: KeyboardEvent) {
     closeMenu(true)
     return
   }
-  // 在两项菜单操作之间使用方向键移动焦点。
+  // 使用方向键在各项菜单操作之间移动焦点。
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   const items = Array.from(menu.value?.querySelectorAll('button') ?? [])
   const current = items.findIndex((item) => item === document.activeElement)
@@ -121,12 +121,17 @@ onBeforeUnmount(() => {
     <div v-if="expanded" ref="menu" class="account-menu" role="menu" aria-label="账号菜单">
       <p class="account-name">{{ profile.displayName }}</p>
       <button class="account-home" type="button" role="menuitem" @click="openHome">
-        <CatalogIcon name="user" />个人主页
+        <CatalogIcon name="user" />
+        <span>个人主页</span>
       </button>
       <button class="account-edit" type="button" role="menuitem" @click="editProfile">
-        <CatalogIcon name="pen" />编辑资料
+        <CatalogIcon name="pen" />
+        <span>编辑资料</span>
       </button>
-      <button class="account-signout" type="button" role="menuitem" @click="signOut">退出登录</button>
+      <button class="account-signout" type="button" role="menuitem" @click="signOut">
+        <CatalogIcon name="sign-out" />
+        <span>退出登录</span>
+      </button>
     </div>
   </div>
 </template>

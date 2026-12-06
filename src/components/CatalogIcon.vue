@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 沿用原型的线性图标，交互名称由按钮或链接提供。
-type Icon = 'left' | 'right' | 'down' | 'back' | 'copy' | 'external' | 'close' | 'user' | 'mail' | 'eye' | 'eye-off' | 'pen' | 'upload' | 'check' | 'star' | 'heart'
+type Icon = 'left' | 'right' | 'down' | 'back' | 'copy' | 'external' | 'close' | 'user' | 'mail' | 'eye' | 'eye-off' | 'pen' | 'upload' | 'check' | 'star' | 'heart' | 'sign-out'
 defineProps<{ name: Icon }>()
 const paths: Record<Icon, string> = {
   left: 'm15 6-6 6 6 6',
@@ -12,6 +12,7 @@ const paths: Record<Icon, string> = {
   close: 'm6 6 12 12M18 6 6 18',
   // 账号入口和登录弹窗复用同一套线性图标，避免用文字字符仿造图标。
   user: 'M12 4.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8M5 20v-1.5a7 7 0 0 1 14 0V20',
+  'sign-out': 'M10 4H5v16h5m3-12 4 4-4 4m-4-4h8',
   mail: 'M4 6.5h16v11H4zM4.5 7l7.5 5.5L19.5 7',
   eye: 'M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6ZM12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8',
   'eye-off': 'm3 3 18 18M10 6.2a10.7 10.7 0 0 1 2-.2c6 0 9.5 6 9.5 6a14 14 0 0 1-3 3.3M6.1 8.1A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.4 0 2.7-.3 3.8-.8',
