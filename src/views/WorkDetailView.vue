@@ -6,6 +6,9 @@ import type { CatalogKind, CatalogWorkDetail } from '@/api/catalog'
 import { catalogRouteQuery, readCatalogQuery } from '@/catalogQuery'
 import CatalogCover from '@/components/CatalogCover.vue'
 import CatalogIcon from '@/components/CatalogIcon.vue'
+import DetailEngagement from '@/components/DetailEngagement.vue'
+
+const emit = defineEmits<{ 'request-login': [] }>()
 
 const route = useRoute()
 const router = useRouter()
@@ -203,11 +206,8 @@ async function copyLink() {
         </section>
       </div>
 
-      <aside
-        v-if="detail.persons.length || detail.companies.length || detail.tags.length || externalLinks.length"
-        class="detail-rail"
-        aria-label="关联资料"
-      >
+      <aside class="detail-rail" aria-label="收藏、评分与关联资料">
+        <DetailEngagement :kind="kind" :work-id="detail.id" @request-login="emit('request-login')" />
         <section v-if="detail.persons.length">
           <h2>人物与职责</h2>
           <dl class="detail-credits">

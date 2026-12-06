@@ -74,7 +74,10 @@ function navCurrent(kind: 'anime' | 'book') {
   </header>
   <main class="wrap">
     <RouterView v-slot="{ Component }">
-      <component :is="Component" v-bind="route.name === 'edit-profile' ? { onRequestLogin: openLogin } : {}" />
+      <component
+        :is="Component"
+        v-bind="route.name === 'edit-profile' || route.name === 'work-detail' ? { onRequestLogin: openLogin } : {}"
+      />
     </RouterView>
   </main>
   <LoginDialog v-model:open="loginOpen" />

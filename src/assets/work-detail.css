@@ -382,3 +382,226 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 收藏、我的评分与社区评分共用右栏的小节分隔线、浅粉选中态和等宽数字。 */
+.detail-personal-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-bottom: 7px;
+}
+
+.detail-personal-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.detail-personal-head h2 .catalog-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.detail-personal-head p {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-statuses {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.detail-status {
+  min-height: 34px;
+  padding: 2px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.detail-status:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.detail-status[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
+  border-color: var(--catalog-accent-line);
+}
+
+.detail-status:disabled,
+.detail-star:disabled,
+.detail-personal .detail-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.detail-personal .detail-hint {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-personal .detail-error {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.detail-personal .detail-action {
+  margin-top: 4px;
+}
+
+.detail-stars {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.detail-star {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.detail-star .catalog-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.detail-star:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+/* 已评分及之前的星标填充强调色，选中前后字重和大小不变。 */
+.detail-star.is-on {
+  color: var(--accent);
+}
+
+.detail-star.is-on .catalog-icon {
+  fill: currentColor;
+}
+
+.detail-community-total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.detail-community-total strong {
+  font: 700 27px/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-community-total small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-chart {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-chart li {
+  display: grid;
+  grid-template-rows: 40px auto;
+  justify-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.detail-bar-track {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-bar {
+  width: min(100%, 12px);
+  background: var(--catalog-accent-line);
+  border-radius: 3px 3px 0 0;
+}
+
+/* 取消收藏的确认弹窗沿用站内圆角、细边框与遮罩。 */
+.detail-confirm {
+  width: min(360px, calc(100% - 26px));
+  margin: auto;
+  padding: 18px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--float-shadow);
+}
+
+.detail-confirm::backdrop {
+  background: #20141b65;
+}
+
+.detail-confirm h2 {
+  margin-bottom: 6px;
+}
+
+.detail-confirm p {
+  color: var(--muted);
+}
+
+.detail-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.detail-confirm-actions button {
+  min-height: 38px;
+  padding: 0 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.detail-confirm-actions button:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.detail-confirm-actions .detail-confirm-danger {
+  color: #392c37;
+  background: var(--catalog-accent-fill);
+  border-color: var(--catalog-accent-line);
+}
+
+.detail-confirm-actions .detail-confirm-danger:hover:not(:disabled) {
+  color: #392c37;
+  background: color-mix(in srgb, var(--catalog-accent-fill) 85%, #392c37);
+}
