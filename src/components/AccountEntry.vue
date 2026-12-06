@@ -68,6 +68,13 @@ function editProfile() {
   void router.push({ name: 'edit-profile' })
 }
 
+// 从账号菜单进入本人主页，地址固定为当前会话的账号 ID。
+function openHome() {
+  const id = session.user?.id
+  closeMenu(true)
+  if (id) void router.push({ name: 'user-profile', params: { userId: String(id) } })
+}
+
 async function signOut() {
   closeMenu(true)
   // 编辑页先走离开确认，继续编辑时保留当前登录状态。
@@ -113,6 +120,9 @@ onBeforeUnmount(() => {
     </button>
     <div v-if="expanded" ref="menu" class="account-menu" role="menu" aria-label="账号菜单">
       <p class="account-name">{{ profile.displayName }}</p>
+      <button class="account-home" type="button" role="menuitem" @click="openHome">
+        <CatalogIcon name="user" />个人主页
+      </button>
       <button class="account-edit" type="button" role="menuitem" @click="editProfile">
         <CatalogIcon name="pen" />编辑资料
       </button>

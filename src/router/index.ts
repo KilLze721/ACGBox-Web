@@ -35,6 +35,13 @@ const router = createRouter({
       component: () => import('@/views/WorkDetailView.vue'),
       meta: { title: '作品详情' },
     },
+    // 用户主页按账号 ID 直达，本人与访客共用同一个地址。
+    {
+      path: '/users/:userId(\\d+)',
+      name: 'user-profile',
+      component: () => import('@/views/UserProfileView.vue'),
+      meta: { title: '个人主页' },
+    },
   ],
 })
 
