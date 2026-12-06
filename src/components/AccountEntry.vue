@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
       :aria-expanded="session.signedIn ? expanded : undefined"
       @click="toggle"
     >
-      <PublicAvatar v-if="session.signedIn" :name="profile.displayName" :url="profile.profile?.avatarUrl" />
+      <PublicAvatar v-if="session.signedIn" :url="profile.profile?.avatarUrl" />
       <CatalogIcon v-else name="user" />
     </button>
     <div v-if="expanded" ref="menu" class="account-menu" role="menu" aria-label="账号菜单">

@@ -30,14 +30,14 @@
   background: var(--hover);
 }
 
-/* 已登录时用浅粉底和首字标记当前账号，边框随展开状态加深。 */
+/* 已登录的头像沿用浅粉描边。 */
 .account-avatar.is-signed-in {
   color: var(--ink);
   background: var(--selected);
   border-color: var(--catalog-accent-line);
 }
 
-/* 页头与资料预览共用圆形头像，图片失效时显示底色和首字。 */
+/* 页头与资料预览共用圆形头像。 */
 .public-avatar {
   display: grid;
   width: 100%;

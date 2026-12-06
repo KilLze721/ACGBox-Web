@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
+import defaultAvatar from '@/assets/default-avatar.svg?no-inline'
 
-const props = defineProps<{ name: string; url?: string | null }>()
+const props = defineProps<{ url?: string | null }>()
 const failed = ref(false)
-const initial = computed(() => Array.from(props.name.trim())[0]?.toUpperCase() || 'A')
 
-// 图片失效统一回退到首字，新头像地址到达时重新加载。
+// 未设置头像或自定义图片失效时，页头和资料预览共用本地图标。
 watch(() => props.url, () => { failed.value = false })
 </script>
 
 <template>
   <span class="public-avatar" aria-hidden="true">
     <img v-if="url && !failed" :src="url" alt="" referrerpolicy="no-referrer" @error="failed = true">
-    <span v-else>{{ initial }}</span>
+    <img v-else :src="defaultAvatar" alt="">
   </span>
 </template>

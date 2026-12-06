@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { requestCollectionVisibility } from '@/api/profile'
+import CatalogIcon from '@/components/CatalogIcon.vue'
 import { usePublicProfile } from '@/stores/profile'
 import { usePublicSession } from '@/stores/session'
 
@@ -83,7 +84,9 @@ onBeforeUnmount(() => pending?.abort())
             :aria-pressed="collectionPublic === choice.value"
             :aria-disabled="pendingAction === 'save' || undefined"
             @click="updateVisibility(choice.value)"
-          >{{ choice.label }}</button>
+          >
+            {{ choice.label }}<CatalogIcon v-if="collectionPublic === choice.value" name="check" />
+          </button>
         </div>
         <p v-if="pendingAction" class="profile-note" role="status">
           {{ pendingAction === 'load' ? '正在读取隐私设置…' : '正在保存…' }}

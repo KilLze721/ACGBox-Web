@@ -167,114 +167,110 @@ async function submit() {
 
 <template>
   <section class="profile-page" aria-labelledby="profile-title">
-    <nav class="profile-nav" aria-label="当前位置">
+    <nav class="profile-nav" aria-label="返回目录">
       <RouterLink :to="{ name: 'anime' }"><CatalogIcon name="back" />作品目录</RouterLink>
-      <span aria-current="page">编辑资料</span>
     </nav>
     <header class="profile-title">
       <h1 id="profile-title" ref="heading" tabindex="-1">编辑资料</h1>
-      <p class="profile-muted">设置你的头像、昵称和个人简介。</p>
     </header>
 
-    <div v-if="!session.signedIn" class="profile-panel profile-state">
-      <h2>{{ account.expired ? '登录已失效' : '请登录后编辑资料' }}</h2>
-      <p class="profile-muted">{{ account.expired ? '重新登录后可继续编辑你的资料。' : '登录后可查看和修改自己的资料。' }}</p>
-      <button class="profile-button profile-primary" type="button" @click="emit('request-login')">登录</button>
-    </div>
-    <div v-else-if="account.loading" class="profile-panel profile-state" role="status">正在读取资料…</div>
-    <div v-else-if="account.loadError" class="profile-panel profile-state">
-      <p class="profile-error" role="alert">{{ account.loadError }}</p>
-      <button class="profile-button" type="button" @click="account.refresh">重试</button>
-    </div>
-
-    <form v-else-if="account.profile" class="profile-form" novalidate @submit.prevent="submit">
-      <section class="profile-panel" aria-labelledby="profile-public-title">
-        <header class="profile-panel-head"><h2 id="profile-public-title">公开资料</h2></header>
-        <fieldset :disabled="account.saving" aria-label="编辑公开资料">
-          <div class="profile-row">
-            <p class="profile-label">头像</p>
-            <div class="profile-photo-area">
-              <div class="profile-photo" role="img" aria-label="头像预览">
-                <PublicAvatar :url="avatarUrl" :name="displayName" />
-              </div>
-              <div class="profile-photo-options">
-                <div class="profile-photo-buttons">
-                  <button ref="chooseButton" class="profile-button" type="button" :disabled="choosing" @click="fileInput?.click()">
-                    <CatalogIcon name="upload" />选择图片
-                  </button>
-                  <button class="profile-button" type="button" :disabled="!avatarUrl || choosing" @click="restoreAvatar">恢复默认</button>
+    <div class="profile-layout" :class="{ 'profile-layout-signed-in': session.signedIn }">
+      <div class="profile-main">
+        <div v-if="!session.signedIn" class="profile-panel profile-state">
+          <h2>{{ account.expired ? '登录已失效' : '请登录后编辑资料' }}</h2>
+          <p class="profile-muted">{{ account.expired ? '重新登录后可继续编辑你的资料。' : '登录后可查看和修改自己的资料。' }}</p>
+          <button class="profile-button profile-primary" type="button" @click="emit('request-login')">登录</button>
+        </div>
+        <div v-else-if="account.loading" class="profile-panel profile-state" role="status">正在读取资料…</div>
+        <div v-else-if="account.loadError" class="profile-panel profile-state">
+          <p class="profile-error" role="alert">{{ account.loadError }}</p>
+          <button class="profile-button" type="button" @click="account.refresh">重试</button>
+        </div>
+        <form v-else-if="account.profile" class="profile-form" novalidate @submit.prevent="submit">
+          <section class="profile-panel profile-editor" aria-labelledby="profile-public-title">
+            <header class="profile-panel-head"><h2 id="profile-public-title">公开资料</h2></header>
+            <fieldset :disabled="account.saving" aria-label="编辑公开资料">
+              <div class="profile-photo-area">
+                <div class="profile-photo" role="img" aria-label="头像预览">
+                  <PublicAvatar :url="avatarUrl" />
                 </div>
-                <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择头像文件" hidden @change="onFileChange">
-                <p class="profile-note">支持 JPG、PNG、WebP，原图最大 8 MiB。裁剪后可预览。</p>
+                <div class="profile-photo-options">
+                  <p class="profile-label">头像预览</p>
+                  <p class="profile-preview-name">{{ displayName }}</p>
+                  <div class="profile-photo-buttons">
+                    <button ref="chooseButton" class="profile-button" type="button" :disabled="choosing" @click="fileInput?.click()">
+                      <CatalogIcon name="upload" />选择图片
+                    </button>
+                    <button class="profile-button" type="button" :disabled="!avatarUrl || choosing" @click="restoreAvatar">恢复默认</button>
+                  </div>
+                  <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择头像文件" hidden @change="onFileChange">
+                  <p class="profile-note">JPG、PNG 或 WebP，原图最大 8 MiB。</p>
+                </div>
+                <p v-if="avatar.kind !== 'KEEP'" class="profile-note profile-photo-feedback" role="status">
+                  {{ avatar.kind === 'RESET' ? '已预览默认头像，保存后生效。' : '已更新头像预览，保存后生效。' }}
+                </p>
+                <p v-if="photoError" class="profile-error profile-photo-feedback" role="alert">{{ photoError }}</p>
               </div>
-              <p v-if="avatar.kind !== 'KEEP'" class="profile-note profile-photo-feedback" role="status">
-                {{ avatar.kind === 'RESET' ? '已预览默认头像，保存后生效。' : '已更新头像预览，保存后生效。' }}
-              </p>
-              <p v-if="photoError" class="profile-error profile-photo-feedback" role="alert">{{ photoError }}</p>
-            </div>
-          </div>
-          <div class="profile-row">
-            <label for="profile-nickname">昵称</label>
-            <div>
-              <input id="profile-nickname" v-model="nickname" class="profile-input" type="text" autocomplete="off"
-                placeholder="留空时显示账号编号" :aria-invalid="nicknameInvalid"
-                :aria-describedby="nicknameInvalid ? 'profile-nickname-count profile-nickname-error' : 'profile-nickname-count'">
-              <div class="profile-meta">
-                <span>首尾空白会忽略。</span>
-                <output id="profile-nickname-count" for="profile-nickname" :class="{ 'profile-error': nicknameInvalid }">{{ nicknameCount }} / 20</output>
+              <div class="profile-field">
+                <div class="profile-field-head">
+                  <label for="profile-nickname">昵称</label>
+                  <output id="profile-nickname-count" for="profile-nickname" :class="{ 'profile-error': nicknameInvalid }">{{ nicknameCount }} / 20</output>
+                </div>
+                <input id="profile-nickname" v-model="nickname" class="profile-input" type="text" autocomplete="off"
+                  placeholder="留空时显示账号编号" :aria-invalid="nicknameInvalid"
+                  :aria-describedby="nicknameInvalid ? 'profile-nickname-count profile-nickname-error' : 'profile-nickname-count'">
+                <p v-if="nicknameInvalid" id="profile-nickname-error" class="profile-error">昵称最多 20 个字符。</p>
               </div>
-              <p v-if="nicknameInvalid" id="profile-nickname-error" class="profile-error">昵称最多 20 个字符。</p>
-            </div>
-          </div>
-          <div class="profile-row">
-            <label for="profile-bio">个人简介</label>
-            <div>
-              <textarea id="profile-bio" v-model="bio" class="profile-input" rows="3" placeholder="可以留空"
-                :aria-invalid="bioInvalid" :aria-describedby="bioInvalid ? 'profile-bio-count profile-bio-error' : 'profile-bio-count'"></textarea>
-              <div class="profile-meta">
-                <span>纯文本，支持换行。</span>
-                <output id="profile-bio-count" for="profile-bio" :class="{ 'profile-error': bioInvalid }">{{ bioCount }} / 160</output>
+              <div class="profile-field">
+                <div class="profile-field-head">
+                  <label for="profile-bio">个人简介</label>
+                  <output id="profile-bio-count" for="profile-bio" :class="{ 'profile-error': bioInvalid }">{{ bioCount }} / 160</output>
+                </div>
+                <textarea id="profile-bio" v-model="bio" class="profile-input" rows="4" placeholder="可留空，支持换行"
+                  :aria-invalid="bioInvalid" :aria-describedby="bioInvalid ? 'profile-bio-count profile-bio-error' : 'profile-bio-count'"></textarea>
+                <p v-if="bioInvalid" id="profile-bio-error" class="profile-error">个人简介最多 160 个字符。</p>
               </div>
-              <p v-if="bioInvalid" id="profile-bio-error" class="profile-error">个人简介最多 160 个字符。</p>
+            </fieldset>
+            <div class="profile-actions profile-editor-actions">
+              <p v-if="saveError" class="profile-action-message profile-error" role="alert">{{ saveError }}</p>
+              <p v-else-if="message" class="profile-action-message" role="status">{{ message }}</p>
+              <RouterLink class="profile-button" :to="{ name: 'anime' }" :aria-disabled="account.saving || undefined">取消</RouterLink>
+              <button class="profile-button profile-primary" type="submit" :disabled="!dirty || account.saving || choosing || nicknameInvalid || bioInvalid">
+                {{ account.saving ? '保存中…' : '保存资料' }}
+              </button>
             </div>
-          </div>
-        </fieldset>
-      </section>
-      <section class="profile-panel profile-identity" aria-labelledby="profile-identity-title">
-        <header class="profile-panel-head">
-          <h2 id="profile-identity-title">账号信息</h2>
-          <p class="profile-note">仅本人可见，此处不可修改。</p>
-        </header>
-        <dl>
-          <div class="profile-row">
-            <dt id="profile-username-label">账号编号</dt>
-            <dd class="profile-identity-line">
-              <input ref="accountId" class="profile-account-id" :value="account.profile.username" aria-labelledby="profile-username-label" readonly>
-              <button class="profile-button profile-copy" type="button" @click="copyId"><CatalogIcon name="copy" />复制</button>
-              <span class="profile-note" role="status">{{ copyStatus }}</span>
-            </dd>
-          </div>
-          <div class="profile-row">
-            <dt>邮箱</dt>
-            <dd class="profile-identity-line">
-              <span>{{ account.profile.maskedEmail ?? '未绑定' }}</span>
-              <span v-if="account.profile.maskedEmail" class="profile-badge">{{ account.profile.emailVerified ? '已验证' : '未验证' }}</span>
-            </dd>
-          </div>
-        </dl>
-      </section>
-      <div class="profile-actions">
-        <p v-if="saveError" class="profile-action-message profile-error" role="alert">{{ saveError }}</p>
-        <p v-else-if="message" class="profile-action-message" role="status">{{ message }}</p>
-        <RouterLink class="profile-button" :to="{ name: 'anime' }" :aria-disabled="account.saving || undefined">取消</RouterLink>
-        <button class="profile-button profile-primary" type="submit" :disabled="!dirty || account.saving || choosing || nicknameInvalid || bioInvalid">
-          {{ account.saving ? '保存中…' : '保存资料' }}
-        </button>
+          </section>
+          <AvatarCropDialog ref="crop" />
+        </form>
       </div>
-      <AvatarCropDialog ref="crop" />
-    </form>
 
-    <ProfilePrivacySettings v-if="session.signedIn" />
+      <aside v-if="session.signedIn" class="profile-sidebar" aria-label="账号与隐私">
+        <section v-if="account.profile" class="profile-panel profile-identity" aria-labelledby="profile-identity-title">
+          <header class="profile-panel-head">
+            <h2 id="profile-identity-title">账号信息</h2>
+            <p class="profile-note">仅本人可见，此处不可修改。</p>
+          </header>
+          <dl>
+            <div class="profile-row">
+              <dt id="profile-username-label">账号编号</dt>
+              <dd class="profile-identity-line">
+                <input ref="accountId" class="profile-account-id" :value="account.profile.username" aria-labelledby="profile-username-label" readonly>
+                <button class="profile-button profile-copy" type="button" @click="copyId"><CatalogIcon name="copy" />复制</button>
+                <span class="profile-note" role="status">{{ copyStatus }}</span>
+              </dd>
+            </div>
+            <div class="profile-row">
+              <dt>邮箱</dt>
+              <dd class="profile-identity-line">
+                <span>{{ account.profile.maskedEmail ?? '未绑定' }}</span>
+                <span v-if="account.profile.maskedEmail" class="profile-badge" :class="{ 'is-verified': account.profile.emailVerified }">{{ account.profile.emailVerified ? '已验证' : '未验证' }}</span>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <ProfilePrivacySettings />
+      </aside>
+    </div>
 
     <dialog ref="leaveDialog" class="login-dialog profile-dialog" aria-labelledby="profile-leave-title">
       <h2 id="profile-leave-title">放弃未保存的修改？</h2>
