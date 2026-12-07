@@ -605,3 +605,195 @@
   color: #392c37;
   background: color-mix(in srgb, var(--catalog-accent-fill) 85%, #392c37);
 }
+
+/* 评论区位于详情正文下方，游客可分页读取，登录后可发表纯文本评论。 */
+.detail-comments {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.detail-comment-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.detail-comment-head h2 {
+  font: 650 17px/1.35 var(--sans);
+}
+
+.detail-comment-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-comment-refresh {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-comment-gate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 14px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.detail-comment-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.detail-comment-label {
+  font-weight: 600;
+}
+
+.detail-comment-input {
+  width: 100%;
+  min-height: 84px;
+  padding: 9px 10px;
+  color: var(--ink);
+  background: var(--catalog-raised);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.detail-comment-input:focus-visible {
+  border-color: var(--catalog-accent-line);
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.detail-comment-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.detail-comment-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-comment-length {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-comment-length.is-over,
+.detail-comment-error {
+  color: var(--accent);
+}
+
+.detail-comment-error {
+  font-size: 12px;
+}
+
+.detail-comment-error span {
+  margin-inline-start: 4px;
+}
+
+.detail-comment-state {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 18px 0;
+  color: var(--muted);
+}
+
+.detail-comment-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-comment {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-comment-avatar {
+  display: block;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.detail-comment-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.detail-comment-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-comment-author {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.detail-comment-author:hover {
+  color: var(--accent);
+}
+
+.detail-comment-meta time {
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-comment-delete {
+  margin-inline-start: auto;
+  padding: 2px 4px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.detail-comment-delete:hover {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.detail-comment-text {
+  white-space: pre-line;
+}
+
+.detail-comment-paging {
+  padding-top: 14px;
+}

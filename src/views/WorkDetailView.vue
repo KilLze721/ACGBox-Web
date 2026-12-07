@@ -6,6 +6,7 @@ import type { CatalogKind, CatalogWorkDetail } from '@/api/catalog'
 import { catalogRouteQuery, readCatalogQuery } from '@/catalogQuery'
 import CatalogCover from '@/components/CatalogCover.vue'
 import CatalogIcon from '@/components/CatalogIcon.vue'
+import CommentSection from '@/components/CommentSection.vue'
 import DetailEngagement from '@/components/DetailEngagement.vue'
 
 const emit = defineEmits<{ 'request-login': [] }>()
@@ -272,6 +273,8 @@ async function copyLink() {
         <p v-else>暂无其他公开作品。</p>
       </section>
     </article>
+
+    <CommentSection v-if="detail" :kind="kind" :work-id="detail.id" @request-login="emit('request-login')" />
   </div>
 </template>
 
