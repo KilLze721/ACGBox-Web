@@ -17,7 +17,7 @@ const expanded = ref(false)
 const button = ref<HTMLButtonElement>()
 const menu = ref<HTMLElement>()
 
-async function toggle() {
+async function toggle(event: MouseEvent) {
   // 先让入口获得焦点，登录弹窗关闭时才能把焦点原样还回来。
   button.value?.focus()
   if (!session.signedIn) {
@@ -29,8 +29,11 @@ async function toggle() {
     return
   }
   expanded.value = true
-  await nextTick()
-  menu.value?.querySelector('button')?.focus()
+  // 键盘打开时聚焦首项，鼠标或触屏展开时焦点留在头像上。
+  if (event.detail === 0) {
+    await nextTick()
+    menu.value?.querySelector('button')?.focus()
+  }
 }
 
 function closeMenu(restoreFocus = false) {
@@ -57,10 +60,14 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   const items = Array.from(menu.value?.querySelectorAll('button') ?? [])
   const current = items.findIndex((item) => item === document.activeElement)
-  if (current < 0) return
-  event.preventDefault()
+  if (current < 0 && document.activeElement !== button.value) return
   const direction = event.key === 'ArrowDown' ? 1 : -1
-  items[(current + direction + items.length) % items.length]?.focus()
+  const next = current < 0
+    ? items.at(direction === 1 ? 0 : -1)
+    : items[(current + direction + items.length) % items.length]
+  if (!next) return
+  event.preventDefault()
+  next.focus()
 }
 
 function editProfile() {
@@ -119,19 +126,26 @@ onBeforeUnmount(() => {
       <CatalogIcon v-else name="user" />
     </button>
     <div v-if="expanded" ref="menu" class="account-menu" role="menu" aria-label="账号菜单">
-      <p class="account-name">{{ profile.displayName }}</p>
-      <button class="account-home" type="button" role="menuitem" @click="openHome">
-        <CatalogIcon name="user" />
-        <span>个人主页</span>
-      </button>
-      <button class="account-edit" type="button" role="menuitem" @click="editProfile">
-        <CatalogIcon name="pen" />
-        <span>编辑资料</span>
-      </button>
-      <button class="account-signout" type="button" role="menuitem" @click="signOut">
-        <CatalogIcon name="sign-out" />
-        <span>退出登录</span>
-      </button>
+      <div class="account-menu-identity" aria-hidden="true">
+        <PublicAvatar :url="profile.profile?.avatarUrl" />
+        <p class="account-name" :title="profile.displayName">{{ profile.displayName }}</p>
+      </div>
+      <div class="account-menu-actions" role="none">
+        <button class="account-home" type="button" role="menuitem" @click="openHome">
+          <CatalogIcon name="user" />
+          <span>个人主页</span>
+        </button>
+        <button class="account-edit" type="button" role="menuitem" @click="editProfile">
+          <CatalogIcon name="pen" />
+          <span>编辑资料</span>
+        </button>
+        <div class="account-menu-footer" role="none">
+          <button class="account-signout" type="button" role="menuitem" @click="signOut">
+            <CatalogIcon name="sign-out" />
+            <span>退出登录</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

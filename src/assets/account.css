@@ -1,5 +1,6 @@
 /* 账号入口与登录弹窗：沿用站内细边框、浅粉强调色和日夜主题变量。 */
 .account {
+  --account-avatar-size: 42px;
   position: relative;
   display: flex;
 }
@@ -7,8 +8,8 @@
 .account-avatar {
   display: grid;
   flex: none;
-  width: 42px;
-  height: 42px;
+  width: var(--account-avatar-size);
+  height: var(--account-avatar-size);
   place-items: center;
   padding: 0;
   color: var(--muted);
@@ -37,6 +38,10 @@
   border-color: var(--catalog-accent-line);
 }
 
+.account-avatar[aria-expanded='true'] {
+  box-shadow: 0 0 0 3px var(--selected);
+}
+
 /* 页头与资料预览共用圆形头像。 */
 .public-avatar {
   display: grid;
@@ -55,37 +60,77 @@
 }
 
 .account-menu {
-  /* 昵称与操作文字共用起点，图标统一占左侧一列。 */
-  --account-menu-inset: 10px;
-  --account-menu-icon: 18px;
-  --account-menu-gap: 8px;
+  /* 浅色账号区与头像下方的指示角使用同一背景。 */
+  --account-menu-head: var(--catalog-raised);
   position: absolute;
   z-index: 3;
-  top: calc(100% + 8px);
+  top: calc(100% + 11px);
   right: 0;
-  min-width: 154px;
-  padding: 5px;
+  width: min(204px, calc(100vw - 26px));
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: var(--float-shadow);
+  box-shadow: 0 10px 28px #1a101b24, var(--float-shadow);
+}
+
+.account-menu::before {
+  position: absolute;
+  top: -5px;
+  right: calc(var(--account-avatar-size) / 2 - 5px);
+  width: 9px;
+  height: 9px;
+  background: var(--account-menu-head);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  transform: rotate(45deg);
+  content: '';
+}
+
+.account-menu-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 13px;
+  background: var(--account-menu-head);
+  border-bottom: 1px solid var(--line);
+  border-radius: 13px 13px 0 0;
+}
+
+.account-menu-identity .public-avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
 }
 
 .account-name {
-  margin: 6px var(--account-menu-inset) 4px;
-  padding-inline-start: calc(var(--account-menu-icon) + var(--account-menu-gap));
-  color: var(--muted);
-  font-size: 12px;
-  overflow-wrap: anywhere;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu-actions {
+  padding: 5px 6px 6px;
+}
+
+.account-menu-footer {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
 }
 
 .account-menu button {
   display: flex;
   align-items: center;
-  gap: var(--account-menu-gap);
+  gap: 10px;
   width: 100%;
   min-height: 38px;
-  padding: 6px var(--account-menu-inset);
+  padding: 6px 9px;
   color: var(--ink);
   background: none;
   border: 0;
@@ -107,10 +152,19 @@
   outline-offset: -2px;
 }
 
+.account-menu .account-signout {
+  color: var(--muted);
+}
+
+.account-menu .account-signout:hover,
+.account-menu .account-signout:focus-visible {
+  color: var(--accent);
+}
+
 .account-menu .catalog-icon {
   flex: none;
-  width: var(--account-menu-icon);
-  height: var(--account-menu-icon);
+  width: 17px;
+  height: 17px;
 }
 
 /* 弹窗内容随视口滚动，关闭入口固定在头部。 */
@@ -483,9 +537,8 @@
 }
 
 @media (max-width: 450px) {
-  .account-avatar {
-    width: 38px;
-    height: 38px;
+  .account {
+    --account-avatar-size: 38px;
   }
 
   .login-head {
