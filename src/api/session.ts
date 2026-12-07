@@ -18,6 +18,12 @@ interface WebResult<T> {
 
 export type CaptchaScene = 'registerCode' | 'loginCode' | 'passwordRetry' | 'loginCodeRetry' | 'registerCodeRetry'
 
+// 登录弹窗每次关闭都把结果交回页面：取消或未成功登录时，页面应丢弃待续接动作。
+export interface LoginOutcome {
+  attempt: number
+  status: 'signed-in' | 'cancelled'
+}
+
 export interface CaptchaProof {
   captchaTicket: string
 }

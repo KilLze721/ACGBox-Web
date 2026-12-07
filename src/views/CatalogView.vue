@@ -7,6 +7,7 @@ import { catalogRequestQuery, catalogRouteQuery, readCatalogQuery } from '@/cata
 import type { CatalogQuery, CatalogSort, CollectionFilter } from '@/catalogQuery'
 import type { CollectionState } from '@/api/collection'
 import { WebAuthError } from '@/api/session'
+import type { LoginOutcome } from '@/api/session'
 import CatalogCollectDialog from '@/components/CatalogCollectDialog.vue'
 import CatalogFilters from '@/components/CatalogFilters.vue'
 import CatalogWorkRow from '@/components/CatalogWorkRow.vue'
@@ -14,7 +15,7 @@ import CatalogIcon from '@/components/CatalogIcon.vue'
 import { usePublicSession } from '@/stores/session'
 import '@/assets/catalog.css'
 
-const props = defineProps<{ kind: CatalogKind }>()
+const props = defineProps<{ kind: CatalogKind; loginOutcome?: LoginOutcome | null }>()
 const emit = defineEmits<{ 'request-login': [] }>()
 const route = useRoute()
 const router = useRouter()
@@ -212,6 +213,11 @@ watch([() => session.session?.token, () => page.value], () => {
   if (!work) return
   pendingAction.value = null
   dialogWork.value = work
+})
+
+// 登录弹窗被取消或关闭且未登录成功时，丢弃本次待续接动作，避免之后从页头登录时重放。
+watch(() => props.loginOutcome, (outcome) => {
+  if (outcome?.status === 'cancelled') pendingAction.value = null
 })
 
 // 切换目录时丢弃待处理动作并关闭弹窗；换号或退出后不再保留上一账号的弹窗。
