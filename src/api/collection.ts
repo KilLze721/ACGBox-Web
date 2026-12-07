@@ -21,6 +21,15 @@ export function collectionTargetType(kind: CatalogKind): CollectionTargetType {
   return kind === 'anime' ? 'ANIME' : 'BOOK'
 }
 
+// 目录、详情与个人主页共用同一组收藏状态文案，动画和书籍都按「看」表达。
+export const collectionStatusLabels: Record<CollectionStatus, string> = {
+  WANT: '想看',
+  DOING: '在看',
+  DONE: '看过',
+  ON_HOLD: '搁置',
+  DROPPED: '抛弃',
+}
+
 function isStatus(value: unknown): value is CollectionStatus {
   return typeof value === 'string' && (collectionStatuses as readonly string[]).includes(value)
 }
@@ -86,6 +95,25 @@ export async function saveCollectionRating(
     body: JSON.stringify({ targetType: collectionTargetType(kind), targetId, rating }),
   }, '评分')
   if (!state) throw new Error('评分服务返回异常，请稍后重试。')
+  return readState(state)
+}
+
+// 目录的收藏编辑一次提交状态与评分：两项均为 null 表示取消收藏。
+export async function saveCollection(
+  token: string,
+  kind: CatalogKind,
+  targetId: number,
+  status: CollectionStatus | null,
+  rating: number | null,
+  signal: AbortSignal,
+) {
+  const state = await requestWeb<{ status?: unknown; rating?: unknown }>('account/collection/save', {
+    method: 'POST',
+    signal,
+    headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ targetType: collectionTargetType(kind), targetId, status, rating }),
+  }, '收藏')
+  if (!state) throw new Error('收藏服务返回异常，请稍后重试。')
   return readState(state)
 }
 

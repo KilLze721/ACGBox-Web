@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 公开站壳层负责品牌导航、主题和账号入口，目录内容由路由渲染。 */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import AccountEntry from '@/components/AccountEntry.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
@@ -11,6 +11,8 @@ const theme = useCatalogTheme()
 const route = useRoute()
 // 目录与详情共用一个登录弹窗，登录前后都不改变当前路由和筛选条件。
 const loginOpen = ref(false)
+// 目录的个人筛选与收藏入口也在登录后继续原动作。
+const loginHost = computed(() => ['anime', 'book', 'work-detail', 'edit-profile'].includes(String(route.name)))
 
 function openLogin() {
   loginOpen.value = true
@@ -76,7 +78,7 @@ function navCurrent(kind: 'anime' | 'book') {
     <RouterView v-slot="{ Component }">
       <component
         :is="Component"
-        v-bind="route.name === 'edit-profile' || route.name === 'work-detail' ? { onRequestLogin: openLogin } : {}"
+        v-bind="loginHost ? { onRequestLogin: openLogin } : {}"
       />
     </RouterView>
   </main>

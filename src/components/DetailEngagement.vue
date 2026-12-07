@@ -5,6 +5,7 @@
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
+  collectionStatusLabels,
   collectionStatuses,
   getCollection,
   getRatingSummary,
@@ -37,15 +38,12 @@ let personalRequest: AbortController | undefined
 let summaryRequest: AbortController | undefined
 let writeRequest: AbortController | undefined
 
-// 动画用想看/在看/看过，书籍对应想读/在读/读过，其余状态两类通用。
-const statusLabels = computed<Record<CollectionStatus, string>>(() => props.kind === 'anime'
-  ? { WANT: '想看', DOING: '在看', DONE: '看过', ON_HOLD: '搁置', DROPPED: '抛弃' }
-  : { WANT: '想读', DOING: '在读', DONE: '读过', ON_HOLD: '搁置', DROPPED: '抛弃' })
-const statusOptions = computed(() => collectionStatuses.map((value) => ({ value, label: statusLabels.value[value] })))
+// 收藏状态文案与目录、个人主页共用同一组「看」说法。
+const statusOptions = collectionStatuses.map((value) => ({ value, label: collectionStatusLabels[value] }))
 const statusText = computed(() => {
   if (!session.signedIn) return '登录后可设置'
   if (personalLoading.value) return '读取中…'
-  return status.value ? statusLabels.value[status.value] : '未收藏'
+  return status.value ? collectionStatusLabels[status.value] : '未收藏'
 })
 const ratingText = computed(() => rating.value === null ? '未评分' : `${rating.value} 分`)
 // 只有已收藏的登录用户才显示我的评分，未收藏时整块隐藏。

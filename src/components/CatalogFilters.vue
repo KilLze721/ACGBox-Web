@@ -81,6 +81,30 @@ function yearValue(year: number) {
         <button class="catalog-quiet" type="button" @click="emit('retry')">重试</button>
       </div>
       <template v-else-if="filters">
+        <!-- 我的收藏是个人筛选，游客点击时由目录页先进入登录，不直接改动 URL。 -->
+        <section class="catalog-facet">
+          <h3 id="catalog-filter-collection">我的收藏</h3>
+          <div class="catalog-options" role="group" aria-labelledby="catalog-filter-collection">
+            <button
+              type="button"
+              class="catalog-option"
+              :aria-pressed="query.collectionFilter === 'ALL'"
+              @click="emit('change', { collectionFilter: 'ALL' })"
+            >全部</button>
+            <button
+              type="button"
+              class="catalog-option"
+              :aria-pressed="query.collectionFilter === 'COLLECTED'"
+              @click="emit('change', { collectionFilter: 'COLLECTED' })"
+            >已收藏</button>
+            <button
+              type="button"
+              class="catalog-option"
+              :aria-pressed="query.collectionFilter === 'UNCOLLECTED'"
+              @click="emit('change', { collectionFilter: 'UNCOLLECTED' })"
+            >未收藏</button>
+          </div>
+        </section>
         <section v-for="group in groups" :key="group.key" class="catalog-facet">
           <h3 :id="`catalog-filter-${group.key}`">{{ group.label }}</h3>
           <div class="catalog-options" role="group" :aria-labelledby="`catalog-filter-${group.key}`">

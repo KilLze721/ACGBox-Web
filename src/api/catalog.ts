@@ -1,3 +1,6 @@
+import { collectionStatuses } from '@/api/collection'
+import type { CollectionStatus } from '@/api/collection'
+
 export type CatalogKind = 'anime' | 'book'
 
 export interface CatalogOption {
@@ -33,12 +36,20 @@ export interface CatalogWork {
   bookType?: CatalogOption | null
 }
 
+// 目录条目额外返回社区评分与当前账号的个人状态，游客的个人状态为 null。
+export interface CatalogWorkRow extends CatalogWork {
+  average: number | null
+  ratingCount: number
+  myStatus: CollectionStatus | null
+  myRating: number | null
+}
+
 export interface CatalogPage {
   pageNum: number
   pageSize: number
   pages: number
   total: number
-  rows: CatalogWork[]
+  rows: CatalogWorkRow[]
 }
 
 // 详情沿用目录字段，同系列摘要保留作品类别以便跨目录跳转。
@@ -53,19 +64,24 @@ export interface CatalogWorkDetail extends CatalogWork {
     'broadcastType' | 'bookType'> & { targetType: 'ANIME' | 'BOOK' })[]
 }
 
-// 公开接口使用同源代理，不读取管理端登录状态或发送管理令牌。
-async function getCatalog<T>(path: string, signal: AbortSignal): Promise<T>
-async function getCatalog<T>(path: string, signal: AbortSignal, allowMissing: true): Promise<T | null>
-async function getCatalog<T>(path: string, signal: AbortSignal, allowMissing = false): Promise<T | null> {
+// 公开接口使用同源代理；个人筛选和登录后的目录请求携带公开站令牌。
+interface CatalogRequestOptions {
+  allowMissing?: boolean
+  token?: string | null
+}
+
+async function getCatalog<T>(path: string, signal: AbortSignal, options: CatalogRequestOptions = {}): Promise<T | null> {
   let response: Response
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (options.token) headers.Authorization = `Bearer ${options.token}`
   try {
     // 每次读取实时请求，连接失败时不显示先前缓存的作品。
-    response = await fetch(`/api/web/${path}`, { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+    response = await fetch(`/api/web/${path}`, { signal, cache: 'no-store', headers })
   } catch (error) {
     if (signal.aborted) throw error
     throw new Error('无法连接资料服务，请检查网络后重试。')
   }
-  const missing = allowMissing && response.status === 404
+  const missing = Boolean(options.allowMissing) && response.status === 404
   if (!response.ok && !missing) throw new Error('资料服务暂时不可用，请稍后重试。')
   const result: { code: number; data?: T } | null = await response.json().catch(() => null)
   // 代理有时会返回 HTML 错误页，只有后端的 404 业务响应才表示作品不存在。
@@ -85,9 +101,28 @@ function hasWorkFields(work: CatalogWork | null) {
     Array.isArray(work.persons) && Array.isArray(work.companies)
 }
 
-export async function getCatalogPage(kind: CatalogKind, query: URLSearchParams, signal: AbortSignal) {
-  const page = await getCatalog<CatalogPage>(`${kind}/page?${query}`, signal)
-  if (!Array.isArray(page.rows) || !page.rows.every(hasWorkFields) ||
+// 目录条目还必须带有社区评分与本人状态字段，游客的个人状态为 null。
+function hasRowFields(work: CatalogWorkRow) {
+  const average = work.average
+  const rating = work.myRating
+  const status = work.myStatus
+  const validAverage = average === null || (typeof average === 'number' && Number.isFinite(average))
+  const validStatus = status === null ||
+    (typeof status === 'string' && (collectionStatuses as readonly string[]).includes(status))
+  const validRating = rating === null ||
+    (Number.isInteger(rating) && (rating as number) >= 1 && (rating as number) <= 10)
+  return validAverage && validStatus && validRating &&
+    Number.isInteger(work.ratingCount) && work.ratingCount >= 0
+}
+
+export async function getCatalogPage(
+  kind: CatalogKind,
+  query: URLSearchParams,
+  signal: AbortSignal,
+  token: string | null = null,
+) {
+  const page = await getCatalog<CatalogPage>(`${kind}/page?${query}`, signal, { token })
+  if (!page || !Array.isArray(page.rows) || !page.rows.every((work) => hasWorkFields(work) && hasRowFields(work)) ||
     !Number.isSafeInteger(page.total) || page.total < 0 ||
     !Number.isSafeInteger(page.pages) || page.pages < 0 ||
     !Number.isSafeInteger(page.pageNum) || page.pageNum < 1) throw invalidCatalogData()
@@ -96,13 +131,13 @@ export async function getCatalogPage(kind: CatalogKind, query: URLSearchParams, 
 
 export async function getCatalogFilters(kind: CatalogKind, signal: AbortSignal) {
   const filters = await getCatalog<CatalogFilters>(`${kind}/filters`, signal)
-  if (!Array.isArray(filters.adaptationTypes) || !Array.isArray(filters.statuses) ||
+  if (!filters || !Array.isArray(filters.adaptationTypes) || !Array.isArray(filters.statuses) ||
     !Array.isArray(filters.years) || !Array.isArray(filters.tags)) throw invalidCatalogData()
   return filters
 }
 
 export async function getCatalogDetail(kind: CatalogKind, id: string, signal: AbortSignal) {
-  const work = await getCatalog<CatalogWorkDetail>(`${kind}/detail/${id}`, signal, true)
+  const work = await getCatalog<CatalogWorkDetail>(`${kind}/detail/${id}`, signal, { allowMissing: true })
   if (work !== null && (!hasWorkFields(work) || !Array.isArray(work.externalLinks) ||
     !Array.isArray(work.relatedWorks))) throw invalidCatalogData()
   return work

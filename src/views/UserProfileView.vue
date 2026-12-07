@@ -17,11 +17,11 @@ import { usePublicProfile } from '@/stores/profile'
 import { usePublicSession } from '@/stores/session'
 import '@/assets/profile.css'
 
-// 动画用想看/在看/看过，书籍用想读/在读/读过；混合类型时用中性文案。
+// 收藏状态在目录、详情与个人主页统一使用「看」文案，混合类型也保持一致。
 const statusLabels = {
   ANIME: { WANT: '想看', DOING: '在看', DONE: '看过', ON_HOLD: '搁置', DROPPED: '抛弃' },
-  BOOK: { WANT: '想读', DOING: '在读', DONE: '读过', ON_HOLD: '搁置', DROPPED: '抛弃' },
-  MIXED: { WANT: '计划中', DOING: '进行中', DONE: '已完成', ON_HOLD: '搁置', DROPPED: '抛弃' },
+  BOOK: { WANT: '想看', DOING: '在看', DONE: '看过', ON_HOLD: '搁置', DROPPED: '抛弃' },
+  MIXED: { WANT: '想看', DOING: '在看', DONE: '看过', ON_HOLD: '搁置', DROPPED: '抛弃' },
 } as const
 const typeOptions = [
   { value: '', label: '全部' },

@@ -2,6 +2,7 @@ import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { CatalogKind } from '@/api/catalog'
 
 export type CatalogSort = 'new' | 'old' | 'name'
+export type CollectionFilter = 'ALL' | 'COLLECTED' | 'UNCOLLECTED'
 
 export interface CatalogQuery {
   keyword: string
@@ -12,6 +13,7 @@ export interface CatalogQuery {
   year: string
   tagIds: number[]
   sort: CatalogSort
+  collectionFilter: CollectionFilter
   pageNum: number
 }
 
@@ -40,6 +42,7 @@ function integer(value: string, min = 1) {
 // URL 是已应用条件的来源，保留可分享的筛选组合并去重重复标签。
 export function readCatalogQuery(kind: CatalogKind, query: LocationQuery): CatalogQuery {
   const year = first(query.year)
+  const collection = first(query.collectionFilter)
   return {
     keyword: first(query.keyword).trim(),
     typeId: integer(first(query[typeKey(kind)])),
@@ -52,6 +55,7 @@ export function readCatalogQuery(kind: CatalogKind, query: LocationQuery): Catal
       return id === undefined ? [] : [id]
     }))],
     sort: query.sortBy === 'NAME' ? 'name' : query.sortDirection === 'ASC' ? 'old' : 'new',
+    collectionFilter: collection === 'COLLECTED' || collection === 'UNCOLLECTED' ? collection : 'ALL',
     pageNum: integer(first(query.pageNum)) ?? 1,
   }
 }
@@ -65,6 +69,7 @@ export function catalogRouteQuery(kind: CatalogKind, query: CatalogQuery): Locat
     status: query.status,
     year: query.year || undefined,
     tagIds: query.tagIds.length ? query.tagIds : undefined,
+    collectionFilter: query.collectionFilter === 'ALL' ? undefined : query.collectionFilter,
     ...(query.sort === 'new' ? {} : sortFields[query.sort]),
     pageNum: query.pageNum === 1 ? undefined : query.pageNum,
   }

@@ -2,17 +2,23 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getCatalogFilters, getCatalogPage } from '@/api/catalog'
-import type { CatalogFilters as Filters, CatalogKind, CatalogPage } from '@/api/catalog'
+import type { CatalogFilters as Filters, CatalogKind, CatalogPage, CatalogWorkRow as CatalogRow } from '@/api/catalog'
 import { catalogRequestQuery, catalogRouteQuery, readCatalogQuery } from '@/catalogQuery'
-import type { CatalogQuery, CatalogSort } from '@/catalogQuery'
+import type { CatalogQuery, CatalogSort, CollectionFilter } from '@/catalogQuery'
+import type { CollectionState } from '@/api/collection'
+import { WebAuthError } from '@/api/session'
+import CatalogCollectDialog from '@/components/CatalogCollectDialog.vue'
 import CatalogFilters from '@/components/CatalogFilters.vue'
 import CatalogWorkRow from '@/components/CatalogWorkRow.vue'
 import CatalogIcon from '@/components/CatalogIcon.vue'
+import { usePublicSession } from '@/stores/session'
 import '@/assets/catalog.css'
 
 const props = defineProps<{ kind: CatalogKind }>()
+const emit = defineEmits<{ 'request-login': [] }>()
 const route = useRoute()
 const router = useRouter()
+const session = usePublicSession()
 const query = computed(() => readCatalogQuery(props.kind, route.query))
 const keyword = ref(query.value.keyword)
 const resultsTitle = ref<HTMLElement>()
@@ -27,6 +33,13 @@ const filtersLoading = ref(true)
 const filtersError = ref(false)
 const retryList = ref(0)
 const retryFilters = ref(0)
+// 游客被要求先登录时暂存原动作，登录成功后继续应用筛选或打开收藏弹窗。
+const pendingAction = ref<
+  { type: 'filter'; value: Exclude<CollectionFilter, 'ALL'> } | { type: 'edit'; workId: number } | null
+>(null)
+const dialogWork = ref<CatalogRow | null>(null)
+// 个人筛选需要公开站登录，游客直达带个人条件的地址时只展示登录提示。
+const authRequired = computed(() => query.value.collectionFilter !== 'ALL' && !session.signedIn)
 const sortOptions: { value: CatalogSort; label: string; title: string }[] = [
   { value: 'new', label: '最新', title: '日期从新到旧' },
   { value: 'old', label: '最早', title: '日期从旧到新' },
@@ -36,8 +49,14 @@ const typeLabel = computed(() => props.kind === 'anime' ? '放送类型' : '书�
 const statusLabel = computed(() => props.kind === 'anime' ? '放送状态' : '连载状态')
 const workType = computed(() => props.kind === 'anime' ? filters.value?.broadcastTypes : filters.value?.bookTypes)
 const applied = computed(() => {
-  const { keyword, typeId, adaptationTypeId, status, regionId, year, tagIds } = query.value
+  const { keyword, typeId, adaptationTypeId, status, regionId, year, tagIds, collectionFilter } = query.value
   const chips: { key: string; label: string; clear: Partial<CatalogQuery> }[] = []
+  if (collectionFilter !== 'ALL')
+    chips.push({
+      key: 'collection',
+      label: collectionFilter === 'COLLECTED' ? '已收藏' : '未收藏',
+      clear: { collectionFilter: 'ALL' },
+    })
   if (keyword) chips.push({ key: 'keyword', label: keyword, clear: { keyword: '' } })
   if (typeId !== undefined)
     chips.push({ key: 'type', label: workType.value?.find(({ id }) => id === typeId)?.name ?? typeLabel.value, clear: { typeId: undefined } })
@@ -61,6 +80,13 @@ const pageNumbers = computed(() => {
     (pages[index - 1] ?? number) < number - 1 ? [`gap-${number}`, number] : [number],
   )
 })
+// 个人筛选没有结果时给出对应说明，混合其他条件时沿用通用文案。
+const emptyTitle = computed(() => {
+  const others = applied.value.some((chip) => chip.key !== 'collection')
+  if (!others && query.value.collectionFilter === 'COLLECTED') return '还没有收藏任何作品'
+  if (!others && query.value.collectionFilter === 'UNCOLLECTED') return '所有公开作品都已收藏'
+  return applied.value.length ? '没有找到符合条件的作品' : '暂无公开作品'
+})
 
 watch([() => props.kind, () => query.value.keyword], () => { keyword.value = query.value.keyword })
 
@@ -70,30 +96,53 @@ watch([() => route.fullPath, () => page.value?.pageNum], () => {
   pageJumpError.value = ''
 })
 
-// 目录列表与筛选项独立读取，切换路由时取消旧请求，避免旧结果覆盖新条件。
-watch([() => props.kind, () => route.fullPath, retryList], async ([kind], _, onCleanup) => {
-  const controller = new AbortController()
-  onCleanup(() => controller.abort())
-  listLoading.value = true
+// 目录列表与筛选项独立读取；登录状态变化、筛选变化或刷新当前页都重新读取。
+let listController: AbortController | undefined
+
+async function loadList(mode: 'route' | 'refresh' = 'route') {
+  listController?.abort()
   listError.value = ''
-  page.value = undefined
+  if (authRequired.value) {
+    page.value = undefined
+    listLoading.value = false
+    return
+  }
+  const controller = new AbortController()
+  listController = controller
+  if (mode === 'route') {
+    listLoading.value = true
+    page.value = undefined
+  }
   const current = query.value
+  const token = session.session?.token ?? null
   try {
-    const result = await getCatalogPage(kind, catalogRequestQuery(kind, current), controller.signal)
+    const result = await getCatalogPage(props.kind, catalogRequestQuery(props.kind, current), controller.signal, token)
     if (controller.signal.aborted) return
     if (current.pageNum > Math.max(1, result.pages)) {
       await router.replace({
-        name: kind,
-        query: catalogRouteQuery(kind, { ...current, pageNum: Math.max(1, result.pages) }),
+        name: props.kind,
+        query: catalogRouteQuery(props.kind, { ...current, pageNum: Math.max(1, result.pages) }),
       })
     } else page.value = result
   } catch (error) {
-    if (!controller.signal.aborted)
-      listError.value = error instanceof Error ? error.message : '请稍后重试。'
+    if (controller.signal.aborted) return
+    // 个人筛选使用过期令牌时回到游客态，个人条件由登录提示接手。
+    if (error instanceof WebAuthError && error.code === 401) {
+      session.signOut()
+      return
+    }
+    listError.value = error instanceof Error ? error.message : '请稍后重试。'
   } finally {
-    if (!controller.signal.aborted) listLoading.value = false
+    if (listController === controller) listLoading.value = false
   }
-}, { immediate: true })
+}
+
+// 切换目录、前进后退、登录状态变化和重试都重新读取当前条件。
+watch(
+  [() => props.kind, () => route.fullPath, () => session.session?.token, retryList],
+  () => { void loadList() },
+  { immediate: true },
+)
 
 watch([() => props.kind, retryFilters], async ([kind], _, onCleanup) => {
   const controller = new AbortController()
@@ -112,11 +161,72 @@ watch([() => props.kind, retryFilters], async ([kind], _, onCleanup) => {
 }, { immediate: true })
 
 function changeQuery(patch: Partial<CatalogQuery>) {
+  // 个人筛选先登录，登录成功后由待处理动作继续应用同一条件。
+  const collectionFilter = patch.collectionFilter
+  if (collectionFilter && collectionFilter !== 'ALL' && !session.signedIn) {
+    pendingAction.value = { type: 'filter', value: collectionFilter }
+    emit('request-login')
+    return Promise.resolve()
+  }
   return router.push({
     name: props.kind,
     query: catalogRouteQuery(props.kind, { ...query.value, pageNum: 1, ...patch }),
   })
 }
+
+// 行内收藏入口先确认登录，登录后继续打开同一部作品的收藏弹窗。
+function openCollectDialog(work: CatalogRow) {
+  if (!session.signedIn) {
+    pendingAction.value = { type: 'edit', workId: work.id }
+    emit('request-login')
+    return
+  }
+  dialogWork.value = work
+}
+
+function closeCollectDialog() {
+  dialogWork.value = null
+}
+
+// 保存成功先更新行内状态，再静默刷新当前页以同步社区评分、补位与总页数，滚动位置不变。
+async function handleSaved(state: CollectionState) {
+  const work = dialogWork.value
+  dialogWork.value = null
+  if (work) {
+    work.myStatus = state.status
+    work.myRating = state.rating
+  }
+  await loadList('refresh')
+}
+
+// 登录成功后继续游客之前点击的筛选或收藏编辑；页面数据到达后仍按作品 ID 找回目标行。
+watch([() => session.session?.token, () => page.value], () => {
+  const pending = pendingAction.value
+  if (!pending || !session.signedIn) return
+  if (pending.type === 'filter') {
+    pendingAction.value = null
+    void changeQuery({ collectionFilter: pending.value })
+    return
+  }
+  const work = page.value?.rows.find((row) => row.id === pending.workId)
+  if (!work) return
+  pendingAction.value = null
+  dialogWork.value = work
+})
+
+// 切换目录时丢弃待处理动作并关闭弹窗；换号或退出后不再保留上一账号的弹窗。
+watch(() => props.kind, () => {
+  pendingAction.value = null
+  dialogWork.value = null
+})
+watch(() => session.session?.token, (token, previous) => {
+  if (!token) {
+    pendingAction.value = null
+    dialogWork.value = null
+    return
+  }
+  if (previous) dialogWork.value = null
+})
 
 function clearQuery() {
   keyword.value = ''
@@ -226,14 +336,19 @@ function workStatus(status: number) {
           @click="changeQuery(chip.clear)"
         >{{ chip.label }} <CatalogIcon name="close" /></button>
       </div>
-      <div v-if="listLoading" class="catalog-state" role="status">正在读取作品…</div>
+      <div v-if="authRequired" class="catalog-state">
+        <h3>登录后查看我的收藏</h3>
+        <p>「已收藏」和「未收藏」筛选需要登录公开站账号，登录后继续使用当前条件。</p>
+        <button class="catalog-primary" type="button" @click="emit('request-login')">登录</button>
+      </div>
+      <div v-else-if="listLoading" class="catalog-state" role="status">正在读取作品…</div>
       <div v-else-if="listError" class="catalog-state">
         <h3 role="alert">作品读取失败</h3>
         <p>{{ listError }}</p>
         <button class="catalog-quiet" type="button" @click="retryCatalog">重试</button>
       </div>
       <div v-else-if="!page?.rows.length" class="catalog-state">
-        <h3>{{ applied.length ? '没有找到符合条件的作品' : '暂无公开作品' }}</h3>
+        <h3>{{ emptyTitle }}</h3>
         <template v-if="applied.length">
           <p>可以缩短关键词或调整筛选条件。</p>
           <button class="catalog-quiet" type="button" @click="clearQuery">清空条件</button>
@@ -246,6 +361,7 @@ function workStatus(status: number) {
           :kind="kind"
           :work="work"
           :status-label="workStatus(work.status)"
+          @edit="openCollectDialog"
         />
         <nav v-if="page.pages > 1" class="catalog-paging" aria-label="结果分页">
           <button
@@ -302,4 +418,12 @@ function workStatus(status: number) {
       </template>
     </section>
   </div>
+
+  <CatalogCollectDialog
+    v-if="dialogWork"
+    :kind="kind"
+    :work="dialogWork"
+    @close="closeCollectDialog"
+    @saved="handleSaved"
+  />
 </template>

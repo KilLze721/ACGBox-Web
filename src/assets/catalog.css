@@ -566,3 +566,331 @@
     font-size: 16px;
   }
 }
+
+/* 目录行末展示社区评分与本人收藏入口，窄屏时移到作品资料下方并保持横排。 */
+.catalog-work {
+  grid-template-columns: 77px minmax(0, 1fr) auto;
+}
+
+.catalog-work-engage {
+  display: grid;
+  min-width: 132px;
+  justify-items: end;
+  gap: 5px;
+  text-align: right;
+}
+
+.catalog-work-community {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-work-community .catalog-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.catalog-work-community.is-empty {
+  color: var(--muted);
+}
+
+.catalog-work-collect {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  color: var(--accent);
+  background: var(--selected);
+  border: 1px solid var(--catalog-accent-line);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.catalog-work-collect .catalog-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.catalog-work-collect:hover {
+  background: var(--hover);
+}
+
+.catalog-work-rating {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 行内收藏弹窗沿用详情弹窗的圆角、遮罩和主题变量。 */
+.catalog-collect-dialog {
+  width: min(440px, calc(100% - 24px));
+  padding: 18px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--float-shadow);
+}
+
+.catalog-collect-dialog::backdrop {
+  background: #20141b65;
+}
+
+.collect-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.collect-head h2 {
+  font: 650 17px/1.4 var(--sans);
+  overflow-wrap: anywhere;
+}
+
+.collect-close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  place-items: center;
+}
+
+.collect-close:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.collect-close .catalog-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.collect-label {
+  margin-top: 14px;
+  color: var(--muted);
+  font: 600 12px/1.4 var(--sans);
+}
+
+.collect-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.collect-status {
+  min-height: 32px;
+  padding: 0 11px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.collect-status:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.collect-status[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
+  border-color: var(--catalog-accent-line);
+}
+
+.collect-rating-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.collect-rating-text {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.collect-stars {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.collect-star {
+  display: grid;
+  min-height: 32px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  place-items: center;
+}
+
+.collect-star .catalog-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.collect-star:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.collect-star.is-on {
+  color: var(--accent);
+}
+
+.collect-star.is-on .catalog-icon {
+  fill: currentColor;
+}
+
+.collect-star:disabled,
+.collect-close:disabled,
+.collect-status:disabled,
+.collect-clear:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.collect-clear {
+  margin-top: 6px;
+  padding: 3px 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.collect-clear:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.collect-hint {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.collect-error {
+  margin-top: 10px;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.collect-warning {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.collect-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.collect-spacer {
+  flex: 1;
+}
+
+.collect-actions button {
+  min-height: 36px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 13px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.collect-cancel {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.collect-cancel:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.collect-save,
+.collect-remove-confirm {
+  color: #392c37;
+  background: var(--catalog-accent-fill);
+  border: 1px solid var(--catalog-accent-line);
+  font-weight: 600;
+}
+
+.collect-save:hover:not(:disabled),
+.collect-remove-confirm:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--catalog-accent-fill) 85%, #392c37);
+}
+
+.collect-save:disabled,
+.collect-remove-confirm:disabled,
+.collect-remove:disabled,
+.collect-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.collect-remove {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+.collect-remove:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+@media (max-width: 720px) {
+  .catalog-work {
+    grid-template-columns: 77px minmax(0, 1fr);
+  }
+
+  .catalog-work-engage {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    grid-column: 1 / -1;
+    justify-items: start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 450px) {
+  .catalog-work {
+    grid-template-columns: 65px minmax(0, 1fr);
+  }
+}
