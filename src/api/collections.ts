@@ -43,6 +43,15 @@ export interface CollectionQuery {
 
 const targetTypes = new Set<string>(['ANIME', 'BOOK'])
 const statusValues = new Set<string>(collectionStatuses)
+// 账号不存在或已禁用按契约返回业务错误，页面需要与普通业务错误区分。
+const unavailableMessages = new Set(['用户不存在或已被禁用', '用户不存在', '已被禁用'])
+
+export class AccountUnavailableError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AccountUnavailableError'
+  }
+}
 
 function collectionQuery(query: CollectionQuery) {
   const params = new URLSearchParams({ page: String(query.page) })
@@ -126,9 +135,20 @@ async function requestPublic<T>(path: string, signal: AbortSignal): Promise<T | 
   }
   if (response.status === 404) return null
   if (!response.ok) throw new Error('用户服务暂时不可用，请稍后重试。')
-  const result = await response.json() as { code: number; message?: string; data?: T }
-  if (result.code !== 200 || result.data == null)
-    throw new Error(result.message?.trim() || '用户服务暂时不可用，请稍后重试。')
+  let result: { code: number; message?: string; data?: T }
+  try {
+    result = await response.json() as { code: number; message?: string; data?: T }
+  } catch {
+    throw new Error('用户服务暂时不可用，请稍后重试。')
+  }
+  if (typeof result.code !== 'number') throw new Error('用户服务暂时不可用，请稍后重试。')
+  if (result.code !== 200) {
+    const message = result.message?.trim() ?? ''
+    // 只为契约中的账号不可用提示统一整页处理，其他业务错误保留原提示。
+    if (unavailableMessages.has(message)) throw new AccountUnavailableError(message)
+    throw new Error(message || '用户服务暂时不可用，请稍后重试。')
+  }
+  if (result.data == null) throw new Error('用户服务暂时不可用，请稍后重试。')
   return result.data
 }
 

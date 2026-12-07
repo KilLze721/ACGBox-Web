@@ -5,7 +5,7 @@
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { getOwnCollections, getPublicCollections, getPublicUserProfile } from '@/api/collections'
+import { AccountUnavailableError, getOwnCollections, getPublicCollections, getPublicUserProfile } from '@/api/collections'
 import type { CollectionList, CollectionPageData, CollectionQuery, CollectionRow, PublicTargetType, PublicUserProfile } from '@/api/collections'
 import { collectionStatuses } from '@/api/collection'
 import type { CollectionStatus } from '@/api/collection'
@@ -35,9 +35,21 @@ const session = usePublicSession()
 const account = usePublicProfile()
 
 const userId = computed(() => String(route.params.userId ?? ''))
-const validUserId = computed(() => /^\d+$/.test(userId.value) && Number(userId.value) >= 1 && Number(userId.value) <= 2_147_483_647)
+// 账号 ID 是 Java long 的正十进制表示：校验和请求都按字符串处理，避免超过安全整数后失真。
+const longMax = '9223372036854775807'
+function accountIdDigits(value: string) {
+  return /^\d+$/.test(value) ? value.replace(/^0+/, '') : ''
+}
+function isValidAccountId(value: string) {
+  const digits = accountIdDigits(value)
+  if (!digits) return false
+  if (digits.length !== longMax.length) return digits.length < longMax.length
+  return digits <= longMax
+}
+const validUserId = computed(() => isValidAccountId(userId.value))
 // 只有当前会话本身就是这个账号时才展示私密数据，其余情况一律按公开视角读取。
-const isSelf = computed(() => session.signedIn && String(session.user?.id ?? '') === userId.value)
+const isSelf = computed(() => session.signedIn &&
+  accountIdDigits(String(session.user?.id ?? '')) === accountIdDigits(userId.value))
 
 function readQuery(): CollectionQuery {
   const raw = route.query
@@ -140,7 +152,14 @@ async function loadPublicProfile() {
     if (!result) missing.value = true
     else publicProfile.value = result
   } catch (error) {
-    if (!request.signal.aborted) profileError.value = messageOf(error, '用户资料读取失败，请稍后重试。')
+    if (request.signal.aborted) return
+    // 账号不存在或已禁用统一交给整页提示，不再分别显示资料与收藏错误。
+    if (error instanceof AccountUnavailableError) {
+      missing.value = true
+      publicProfile.value = null
+      return
+    }
+    profileError.value = messageOf(error, '用户资料读取失败，请稍后重试。')
   } finally {
     if (profileRequest === request) profileLoading.value = false
   }
@@ -186,6 +205,13 @@ async function loadList() {
     }
   } catch (error) {
     if (request.signal.aborted) return
+    // 资料与收藏并发请求都可能先返回账号不可用，统一清空本账号列表后走整页提示。
+    if (error instanceof AccountUnavailableError) {
+      missing.value = true
+      list.value = null
+      lastPage.value = null
+      return
+    }
     if (!expire(error)) listError.value = messageOf(error, '收藏列表读取失败，请稍后重试。')
   } finally {
     if (listRequest === request) listLoading.value = false
@@ -285,8 +311,8 @@ function isStatusActive(value: string) {
 <template>
   <section class="profile-page user-page">
     <div v-if="missing || !validUserId" class="profile-panel profile-state user-state">
-      <h1>用户不存在</h1>
-      <p class="profile-muted">链接可能有误，或该账号已不可用。</p>
+      <h1>用户不存在或已被禁用</h1>
+      <p class="profile-muted">该账号可能已被删除、禁用，或链接有误。</p>
       <RouterLink class="profile-button" :to="{ name: 'anime' }">返回动画目录</RouterLink>
     </div>
 
