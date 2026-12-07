@@ -31,6 +31,8 @@ npm install
 
 公开目录和作品详情使用同源的 `/api/web/anime` 与 `/api/web/book`，浏览无需登录。Vite 开发地址为 `http://localhost:4175`，预览端口为 `4174`。两者默认将公开请求转发至 `http://localhost:8080`，并在转发时去掉 `/api`。需要使用其他本地或测试后端时，可在 `.env.local` 设置 `ACGBOX_API_TARGET`。
 
+正式站点从 API 读取目录和详情，后端不可用时提供重试。带示例作品的 HTML 位于 `design/`，供设计参考。公开站在当前浏览器的同源页面恢复有效登录，超过服务端签发的有效期或主动退出后需要重新登录。
+
 部署构建产物时，服务端需将目录路径 `/anime`、`/book`、详情路径 `/anime/<id>`、`/book/<id>` 和本人资料设置 `/settings/profile` 回退至 `index.html`，以支持直达与刷新。将 `/api/web/*` 转发至后端的 `/web/*`。
 
 公开站滑块验证按需从 `public/tac` 加载天爱 Web SDK 1.5.6，与后端核心库同版本。静态包来自[官方 1.5.6 标签](https://github.com/dromara/tianai-captcha/tree/89c064a29abd76bf0b253adbe7f31e8baf965e84/tianai-captcha-web-sdk)，[许可证](public/tac/LICENSE)随包保留。重新打包时，在上游源码根目录应用 `git apply --unidiff-zero <路径>/tac-1.5.6.patch`，再进入 `tianai-captcha-web-sdk` 执行 `npm ci --ignore-scripts` 和 `npm run buildprod`，将 `dist/tac` 的静态资源复制到本项目的 `public/tac`。[本站适配补丁](third-party/tac-1.5.6.patch)

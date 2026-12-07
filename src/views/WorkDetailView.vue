@@ -18,6 +18,7 @@ const anime = computed(() => kind.value === 'anime')
 const kindLabel = computed(() => anime.value ? '动画' : '书籍')
 const detail = ref<CatalogWorkDetail | null>(null)
 const state = ref<'loading' | 'ready' | 'missing' | 'error'>('loading')
+const detailError = ref('')
 const retry = ref(0)
 const summary = ref<HTMLElement>()
 const summaryCopy = ref<HTMLElement>()
@@ -91,6 +92,7 @@ watch([kind, id, retry], async ([target, workId], _, onCleanup) => {
   const controller = new AbortController()
   onCleanup(() => controller.abort())
   state.value = 'loading'
+  detailError.value = ''
   detail.value = null
   expanded.value = false
   canExpand.value = false
@@ -107,8 +109,11 @@ watch([kind, id, retry], async ([target, workId], _, onCleanup) => {
     detail.value = result
     state.value = result ? 'ready' : 'missing'
     if (result) document.title = `${result.name} · ACGBox`
-  } catch {
-    if (!controller.signal.aborted) state.value = 'error'
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      detailError.value = error instanceof Error ? error.message : '请稍后重试。'
+      state.value = 'error'
+    }
   }
 }, { immediate: true })
 
@@ -163,7 +168,7 @@ async function copyLink() {
     </div>
     <div v-else-if="state === 'error'" class="detail-state catalog-panel">
       <h1 role="alert">作品读取失败</h1>
-      <p>请稍后重试。</p>
+        <p>{{ detailError }}</p>
       <button type="button" class="catalog-quiet" @click="retry++">重试</button>
     </div>
 

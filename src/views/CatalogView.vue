@@ -22,7 +22,7 @@ const pageJumpError = ref('')
 const changingPage = ref(false)
 const filters = ref<Filters>()
 const listLoading = ref(true)
-const listError = ref(false)
+const listError = ref('')
 const filtersLoading = ref(true)
 const filtersError = ref(false)
 const retryList = ref(0)
@@ -75,7 +75,7 @@ watch([() => props.kind, () => route.fullPath, retryList], async ([kind], _, onC
   const controller = new AbortController()
   onCleanup(() => controller.abort())
   listLoading.value = true
-  listError.value = false
+  listError.value = ''
   page.value = undefined
   const current = query.value
   try {
@@ -87,8 +87,9 @@ watch([() => props.kind, () => route.fullPath, retryList], async ([kind], _, onC
         query: catalogRouteQuery(kind, { ...current, pageNum: Math.max(1, result.pages) }),
       })
     } else page.value = result
-  } catch {
-    if (!controller.signal.aborted) listError.value = true
+  } catch (error) {
+    if (!controller.signal.aborted)
+      listError.value = error instanceof Error ? error.message : '请稍后重试。'
   } finally {
     if (!controller.signal.aborted) listLoading.value = false
   }
@@ -120,6 +121,12 @@ function changeQuery(patch: Partial<CatalogQuery>) {
 function clearQuery() {
   keyword.value = ''
   return changeQuery(readCatalogQuery(props.kind, {}))
+}
+
+// 后端恢复后可从结果区一次重试列表和此前失败的筛选项，沿用当前查询。
+function retryCatalog() {
+  retryList.value++
+  if (filtersError.value) retryFilters.value++
 }
 
 async function goToPage(pageNum: number) {
@@ -222,8 +229,8 @@ function workStatus(status: number) {
       <div v-if="listLoading" class="catalog-state" role="status">正在读取作品…</div>
       <div v-else-if="listError" class="catalog-state">
         <h3 role="alert">作品读取失败</h3>
-        <p>请稍后重试。</p>
-        <button class="catalog-quiet" type="button" @click="retryList++">重试</button>
+        <p>{{ listError }}</p>
+        <button class="catalog-quiet" type="button" @click="retryCatalog">重试</button>
       </div>
       <div v-else-if="!page?.rows.length" class="catalog-state">
         <h3>{{ applied.length ? '没有找到符合条件的作品' : '暂无公开作品' }}</h3>
