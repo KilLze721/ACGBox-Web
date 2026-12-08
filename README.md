@@ -48,3 +48,12 @@ npm run dev
 ```sh
 npm run build
 ```
+
+## CI/CD 部署
+
+GitHub Actions 的 `Web CI/CD` 在提交推送到 `main` 后安装锁定的依赖，执行类型检查和生产构建，检查通过才发布。针对 `main` 的 PR 只构建检查。也可以在 Actions 手动运行当前 `main`。
+
+1. 确认宝塔的用户端站点已运行，根目录为 `/www/wwwroot/acgbox-web`，端口为 `8082`，`/anime` 直达返回首页，`/api/web/` 由 Nginx 转发。当前部署默认使用这些路径，其他环境可在服务器的 `/etc/acgbox/deploy.env` 设置 `WEB_ROOT`、`WEB_HOST` 和 `WEB_CHECK_URL`。
+2. 由服务器管理员执行更新后的后端仓库 `deploy/setup.sh`，安装支持 `web` 的发布命令及独立上传目录。执行前等已有发布结束。脚本保留服务器已有的 `/etc/acgbox/deploy.env`。
+3. 在 **ACGBox-Web** 仓库的 **Settings → Secrets and variables → Actions** 添加 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_SSH_KEY`、`DEPLOY_KNOWN_HOSTS`，SSH 使用非默认端口时再加 `DEPLOY_PORT`。可沿用已配置的 `acgbox-deploy` SSH 凭据和经验证的主机公钥。凭据只填入 GitHub Secrets。
+4. 推送 `main` 后在 Actions 查看 `Web CI/CD`，并打开线上 `/anime` 验证列表和刷新。发布记录存放于服务器的 `/opt/acgbox/releases/web`。发布探测比较站点返回的 `/anime` 页面与新构建的首页，探测失败会恢复旧页面。

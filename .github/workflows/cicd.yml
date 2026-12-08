@@ -1,0 +1,81 @@
+name: Web CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acgbox-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: 安装依赖
+        run: npm ci
+      - name: 类型检查并构建
+        run: npm run build
+      - name: 发布 Web 用户端
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 跳过落后于 main 的构建，避免手动重跑覆盖更新版本。
+          current_main() {
+            timeout 30s gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha
+          }
+          latest=$(current_main)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo 'main 已有新提交，本次旧版本不发布。'
+            exit 0
+          fi
+
+          : "${DEPLOY_HOST:?请配置 DEPLOY_HOST}"
+          : "${DEPLOY_USER:?请配置 DEPLOY_USER}"
+          : "${DEPLOY_SSH_KEY:?请配置 DEPLOY_SSH_KEY}"
+          : "${DEPLOY_KNOWN_HOSTS:?请配置 DEPLOY_KNOWN_HOSTS}"
+          port=${DEPLOY_PORT:-22}
+          remote="$DEPLOY_USER@$DEPLOY_HOST"
+          incoming=/var/lib/acgbox-deploy/incoming/web
+          dest="$incoming/$GITHUB_SHA"
+          umask 077
+          mkdir -p ~/.ssh
+          key=~/.ssh/acgbox-web-deploy-key
+          hosts=~/.ssh/acgbox-web-known-hosts
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$hosts"
+          opts=(-i "$key" -p "$port" -o UserKnownHostsFile="$hosts" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+
+          timeout 30s ssh "${opts[@]}" "$remote" "test -w '$incoming' || { echo '请先更新服务器的 ACGBox 发布工具。'; exit 2; }; mkdir -p '$dest'"
+          # 仅同步构建输出到用户端暂存目录，运行中的网站由服务器发布命令切换。
+          timeout 240s rsync -rtz --delete-delay --partial-dir=.rsync-partial --timeout=60 \
+            -e "ssh ${opts[*]}" dist/ "$remote:$dest/"
+          latest=$(current_main)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo '上传期间 main 已有新提交，本次旧版本不发布。'
+            exit 0
+          fi
+          timeout 360s ssh "${opts[@]}" "$remote" "sudo -n /usr/local/sbin/acgbox-deploy web '$GITHUB_SHA'"
