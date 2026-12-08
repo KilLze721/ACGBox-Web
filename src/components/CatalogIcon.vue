@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 沿用原型的线性图标，交互名称由按钮或链接提供。
-type Icon = 'left' | 'right' | 'down' | 'back' | 'copy' | 'external' | 'close' | 'user' | 'mail' | 'eye' | 'eye-off' | 'pen' | 'upload' | 'check' | 'star' | 'heart' | 'sign-out'
+type Icon = 'left' | 'right' | 'down' | 'back' | 'copy' | 'external' | 'close' | 'user' | 'mail' | 'eye' | 'eye-off' | 'pen' | 'upload' | 'check' | 'star' | 'heart' | 'sign-out' | 'like'
 defineProps<{ name: Icon }>()
 const paths: Record<Icon, string> = {
   left: 'm15 6-6 6 6 6',
@@ -22,6 +22,8 @@ const paths: Record<Icon, string> = {
   // 收藏与评分沿用详情原型的五角星和心形，选中时用 CSS 填充当前色。
   star: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.9 6.4 20.2l1.1-6.2L3 9.6l6.2-.9Z',
   heart: 'M20.8 8.8c0 4-8.8 9.7-8.8 9.7S3.2 12.8 3.2 8.8a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z',
+  // 评论点赞使用拇指图标，已赞状态同样由 CSS 填充当前色。
+  like: 'M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z',
 }
 </script>
 

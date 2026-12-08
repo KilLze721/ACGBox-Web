@@ -6,14 +6,15 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { CatalogKind } from '@/api/catalog'
-import { createComment, deleteComment, getComments } from '@/api/comments'
+import { createComment, deleteComment, getComments, likeComment } from '@/api/comments'
 import type { CommentRow } from '@/api/comments'
 import { WebAuthError } from '@/api/session'
+import type { LoginOutcome } from '@/api/session'
 import CatalogIcon from '@/components/CatalogIcon.vue'
 import PublicAvatar from '@/components/PublicAvatar.vue'
 import { usePublicSession } from '@/stores/session'
 
-const props = defineProps<{ kind: CatalogKind; workId: number }>()
+const props = defineProps<{ kind: CatalogKind; workId: number; loginOutcome?: LoginOutcome | null }>()
 const emit = defineEmits<{ 'request-login': [] }>()
 
 const session = usePublicSession()
@@ -35,6 +36,14 @@ const deleteDialog = ref<HTMLDialogElement>()
 const deleteTarget = ref<CommentRow | null>(null)
 const deleting = ref(false)
 const deleteError = ref('')
+
+// 点赞按评论 ID 记录进行中的请求与错误；游客的点赞意图在登录成功后继续。
+const likePending = ref<Record<string, boolean>>({})
+const likeError = ref('')
+const pendingLike = ref<{ commentId: string } | null>(null)
+const likeRequests = new Set<AbortController>()
+// 记录当前列表对应的令牌，避免登录前的旧响应覆盖新账号的点赞状态。
+let loadedToken: string | null = null
 
 let listRequest: AbortController | undefined
 let submitRequest: AbortController | undefined
@@ -87,12 +96,15 @@ async function load() {
   listRequest = request
   loading.value = true
   error.value = ''
+  const token = session.session?.token ?? null
   try {
-    const result = await getComments(props.kind, props.workId, page.value, request.signal)
-    if (request.signal.aborted) return
+    const result = await getComments(props.kind, props.workId, page.value, request.signal, token)
+    // 换号或退出后旧响应直接丢弃，不用上一账号的点赞状态覆盖当前页面。
+    if (request.signal.aborted || token !== (session.session?.token ?? null)) return
     rows.value = result.rows
     total.value = result.total
     totalPages.value = result.totalPages
+    loadedToken = token
     // 删除末条后可能停留在已不存在的页码，退回最后一页。
     if (page.value > 1 && result.totalPages > 0 && page.value > result.totalPages) {
       page.value = result.totalPages
@@ -115,6 +127,83 @@ watch([() => props.kind, () => props.workId], () => {
 }, { immediate: true })
 watch(page, () => { void load() })
 watch(retry, () => { void load() })
+
+// 登录、退出或换号都重新读取列表，让点赞状态跟随当前账号。
+watch(() => session.session?.token, (token, previous) => {
+  // 退出时保留「登录已失效」提示，登录成功或换号后清除旧错误。
+  if (token) likeError.value = ''
+  if (!token || previous) pendingLike.value = null
+  void load()
+})
+
+// 登录弹窗被取消且未登录成功时丢弃本次点赞意图，避免之后独立登录被重放。
+watch(() => props.loginOutcome, (outcome) => {
+  if (outcome?.status === 'cancelled') pendingLike.value = null
+})
+
+// 登录成功后继续游客的点赞意图；等新令牌对应的列表到达后再按服务端状态提交。
+watch([() => session.session?.token, () => rows.value], () => {
+  const pending = pendingLike.value
+  if (!pending || !session.signedIn) return
+  if (loadedToken !== (session.session?.token ?? null)) return
+  const row = rows.value.find((item) => item.id === pending.commentId)
+  pendingLike.value = null
+  if (row && row.likedByMe !== null) void submitLike(row)
+})
+
+function likeLabel(row: CommentRow) {
+  return row.likedByMe
+    ? `取消点赞，当前 ${row.likeCount} 人点赞`
+    : `点赞，当前 ${row.likeCount} 人点赞`
+}
+
+// 游客先登录，登录成功后由待处理意图继续点赞。
+function toggleLike(row: CommentRow) {
+  if (!session.signedIn) {
+    pendingLike.value = { commentId: row.id }
+    emit('request-login')
+    return
+  }
+  if (row.likedByMe === null || likePending.value[row.id]) return
+  void submitLike(row)
+}
+
+// 点赞状态未知时重新读取当前页，由列表接口恢复本人状态。
+function retryLike() {
+  if (loading.value) return
+  retry.value += 1
+}
+
+async function submitLike(row: CommentRow) {
+  const token = session.session?.token
+  if (!token || row.likedByMe === null || likePending.value[row.id]) return
+  const request = new AbortController()
+  likeRequests.add(request)
+  likePending.value = { ...likePending.value, [row.id]: true }
+  likeError.value = ''
+  try {
+    const state = await likeComment(token, row.id, !row.likedByMe, request.signal)
+    // 换号后的旧回执不写回新账号的列表。
+    if (request.signal.aborted || token !== (session.session?.token ?? null)) return
+    row.likeCount = state.likeCount
+    row.likedByMe = state.likedByMe
+  } catch (value) {
+    if (request.signal.aborted) return
+    if (expire(value)) {
+      likeError.value = '登录已失效，请重新登录。'
+      return
+    }
+    // 失败时保留原状态并恢复按钮，用户可以确认后重试。
+    likeError.value = messageOf(value, '点赞失败，请稍后重试。')
+  } finally {
+    likeRequests.delete(request)
+    if (likePending.value[row.id]) {
+      const next = { ...likePending.value }
+      delete next[row.id]
+      likePending.value = next
+    }
+  }
+}
 
 async function submit() {
   if (!signedIn.value) {
@@ -237,6 +326,8 @@ onBeforeUnmount(() => {
   listRequest?.abort()
   submitRequest?.abort()
   deleteRequest?.abort()
+  for (const request of likeRequests) request.abort()
+  likeRequests.clear()
   stopCountdown()
 })
 </script>
@@ -277,6 +368,8 @@ onBeforeUnmount(() => {
       </p>
     </form>
 
+    <p v-if="likeError" class="detail-comment-error" role="alert">{{ likeError }}</p>
+
     <p v-if="loading && !rows.length" class="detail-comment-state" role="status">正在读取评论…</p>
     <div v-else-if="error" class="detail-comment-state">
       <p role="alert">{{ error }}</p>
@@ -292,11 +385,39 @@ onBeforeUnmount(() => {
           <div class="detail-comment-meta">
             <RouterLink class="detail-comment-author" :to="authorLink(row)">{{ displayName(row) }}</RouterLink>
             <time :datetime="row.createdAt">{{ timeText(row.createdAt) }}</time>
+          </div>
+          <p class="detail-comment-text">{{ row.content }}</p>
+          <div class="detail-comment-actions">
+            <button
+              v-if="row.likedByMe === null"
+              class="detail-comment-like is-unknown"
+              type="button"
+              :aria-label="`点赞状态未知，当前 ${row.likeCount} 人点赞，重试获取`"
+              :disabled="loading"
+              @click="retryLike"
+            >
+              <CatalogIcon name="like" />
+              <span>{{ row.likeCount }}</span>
+              <span class="detail-comment-like-hint">重试</span>
+            </button>
+            <button
+              v-else
+              class="detail-comment-like"
+              :class="{ 'is-liked': row.likedByMe, 'is-pending': likePending[row.id] }"
+              type="button"
+              :aria-label="likeLabel(row)"
+              :aria-pressed="row.likedByMe ? 'true' : 'false'"
+              :aria-busy="likePending[row.id] ? 'true' : undefined"
+              :disabled="likePending[row.id]"
+              @click="toggleLike(row)"
+            >
+              <CatalogIcon name="like" />
+              <span>{{ row.likeCount }}</span>
+            </button>
             <button v-if="isOwn(row)" class="detail-comment-delete" type="button" @click="requestDelete(row)">
               删除
             </button>
           </div>
-          <p class="detail-comment-text">{{ row.content }}</p>
         </div>
       </li>
     </ul>

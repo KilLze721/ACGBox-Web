@@ -3,12 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { getCatalogDetail } from '@/api/catalog'
 import type { CatalogKind, CatalogWorkDetail } from '@/api/catalog'
+import type { LoginOutcome } from '@/api/session'
 import { catalogRouteQuery, readCatalogQuery } from '@/catalogQuery'
 import CatalogCover from '@/components/CatalogCover.vue'
 import CatalogIcon from '@/components/CatalogIcon.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import DetailEngagement from '@/components/DetailEngagement.vue'
 
+// 目录页在登录弹窗关闭后回传结果，评论区据此决定是否继续游客的点赞意图。
+defineProps<{ loginOutcome?: LoginOutcome | null }>()
 const emit = defineEmits<{ 'request-login': [] }>()
 
 const route = useRoute()
@@ -274,7 +277,13 @@ async function copyLink() {
       </section>
     </article>
 
-    <CommentSection v-if="detail" :kind="kind" :work-id="detail.id" @request-login="emit('request-login')" />
+    <CommentSection
+      v-if="detail"
+      :kind="kind"
+      :work-id="detail.id"
+      :login-outcome="loginOutcome"
+      @request-login="emit('request-login')"
+    />
   </div>
 </template>
 

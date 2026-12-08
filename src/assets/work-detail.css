@@ -794,6 +794,67 @@
   white-space: pre-line;
 }
 
+/* 评论点赞与删除操作：普通、已赞、处理中和状态未知用颜色、底色与边框区分。 */
+.detail-comment-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.detail-comment-like {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.detail-comment-like .catalog-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.detail-comment-like:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.detail-comment-like.is-liked {
+  color: var(--accent);
+  background: var(--selected);
+  border-color: var(--catalog-accent-line);
+}
+
+.detail-comment-like.is-liked .catalog-icon {
+  fill: currentColor;
+}
+
+.detail-comment-like.is-pending,
+.detail-comment-like:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.detail-comment-like.is-unknown {
+  border-style: dashed;
+  border-color: var(--line);
+}
+
+.detail-comment-like-hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .detail-comment-paging {
   padding-top: 14px;
 }

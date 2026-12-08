@@ -10,6 +10,14 @@ export interface CommentRow {
   avatarUrl: string | null
   content: string
   createdAt: string
+  likeCount: number
+  // 游客为 false，登录后按本人；服务端点赞存储不可用时为 null，表示状态未知。
+  likedByMe: boolean | null
+}
+
+export interface CommentLikeState {
+  likeCount: number
+  likedByMe: boolean
 }
 
 export interface CommentPage {
@@ -36,12 +44,16 @@ function readRow(value: unknown): CommentRow {
   const authorId = readBigintText(row?.authorId)
   const nickname = row?.nickname ?? null
   const avatarUrl = row?.avatarUrl ?? null
+  const likeCount = row?.likeCount
+  const likedByMe = row?.likedByMe
   const valid = Boolean(id) && Boolean(authorId) &&
     typeof row?.username === 'string' && row.username.length > 0 &&
     (nickname === null || typeof nickname === 'string') &&
     (avatarUrl === null || typeof avatarUrl === 'string') &&
     typeof row?.content === 'string' && row.content.length > 0 &&
-    typeof row?.createdAt === 'string' && row.createdAt.length > 0
+    typeof row?.createdAt === 'string' && row.createdAt.length > 0 &&
+    Number.isInteger(likeCount) && (likeCount as number) >= 0 &&
+    (likedByMe === null || typeof likedByMe === 'boolean')
   if (!valid) throw new Error('评论服务返回异常，请稍后重试。')
   return {
     id,
@@ -51,6 +63,8 @@ function readRow(value: unknown): CommentRow {
     avatarUrl: avatarUrl as string | null,
     content: row!.content as string,
     createdAt: row!.createdAt as string,
+    likeCount: likeCount as number,
+    likedByMe: likedByMe as boolean | null,
   }
 }
 
@@ -72,17 +86,25 @@ function readPage(value: unknown): CommentPage {
   }
 }
 
-// 公开列表只读取公开内容，请求不携带登录令牌。
-export async function getComments(kind: CatalogKind, targetId: number, page: number, signal: AbortSignal) {
+// 公开列表只读取公开内容；登录后携带令牌，服务端据此返回本人的点赞状态。
+export async function getComments(
+  kind: CatalogKind,
+  targetId: number,
+  page: number,
+  signal: AbortSignal,
+  token: string | null = null,
+) {
   const params = new URLSearchParams({
     targetType: commentTargetType(kind),
     targetId: String(targetId),
     page: String(page),
   })
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
   const data = await requestWeb<unknown>(`catalog/comments?${params}`, {
     signal,
     cache: 'no-store',
-    headers: { Accept: 'application/json' },
+    headers,
   }, '评论')
   return readPage(data)
 }
@@ -117,4 +139,30 @@ export async function deleteComment(token: string, commentId: string, signal: Ab
     cache: 'no-store',
     headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
   }, '评论')
+}
+
+// 点赞显式提交 liked：true 表示赞，false 表示取消；成功后以服务端回执为准。
+export async function likeComment(
+  token: string,
+  commentId: string,
+  liked: boolean,
+  signal: AbortSignal,
+) {
+  const data = await requestWeb<unknown>(`account/comments/${encodeURIComponent(commentId)}/like`, {
+    method: 'PUT',
+    signal,
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ liked }),
+  }, '点赞')
+  const result = data as Record<string, unknown> | null
+  const likeCount = result?.likeCount
+  const likedByMe = result?.likedByMe
+  if (!Number.isInteger(likeCount) || (likeCount as number) < 0 || typeof likedByMe !== 'boolean')
+    throw new Error('点赞服务返回异常，请稍后重试。')
+  return { likeCount: likeCount as number, likedByMe } satisfies CommentLikeState
 }

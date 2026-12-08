@@ -23,7 +23,7 @@ const loginHost = computed(() => ['anime', 'book', 'work-detail', 'edit-profile'
 // 目录页需要知道本次登录是成功还是取消，用于决定是否继续待处理动作。
 const loginBindings = computed(() => {
   if (!loginHost.value) return {}
-  return route.name === 'anime' || route.name === 'book'
+  return route.name === 'anime' || route.name === 'book' || route.name === 'work-detail'
     ? { onRequestLogin: openLogin, loginOutcome: loginOutcome.value }
     : { onRequestLogin: openLogin }
 })
