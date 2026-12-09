@@ -21,8 +21,8 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-    // 用户端使用独立端口，避开 Windows 当前保留的 5175。
-    server: { port: 4175, strictPort: true, proxy },
+    // 公开站使用独立开发端口，避开当前 Windows 的保留端口段。
+    server: { port: 14175, strictPort: true, proxy },
     preview: { port: 4174, strictPort: true, proxy },
   }
 })
