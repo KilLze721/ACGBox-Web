@@ -13,10 +13,13 @@
   font: 650 clamp(23px, 3vw, 30px)/1.3 var(--sans);
 }
 
-/* 搜索范围随输入框排布，长条件在窄屏内换行。 */
+/* 桌面标题对齐搜索框，说明文字换行时保持标题位置稳定。 */
+@media (min-width: 721px) {
+  .catalog-intro { align-items: start; }
+  .catalog-intro h1 { display: flex; align-items: center; min-height: 52px; }
+}
 .catalog-search-group { min-width: 0; }
 #catalog-search-hint { margin: 8px 14px 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.catalog-applied .catalog-chip { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 
 .catalog-search,
 .catalog-panel {
@@ -295,7 +298,11 @@
 }
 
 .catalog-chip {
-  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(100%, 26ch);
+  min-height: 32px;
   padding: 3px 8px;
   color: var(--accent);
   background: var(--selected);
@@ -303,7 +310,13 @@
   border-radius: 8px;
   font-size: 12px;
   text-align: left;
-  overflow-wrap: anywhere;
+}
+
+/* 仅截短文字，整个条件按钮都可以点击移除。 */
+.catalog-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .catalog-chip:hover {
@@ -311,6 +324,7 @@
 }
 
 .catalog-chip .catalog-icon {
+  flex: none;
   width: 12px;
   height: 12px;
 }

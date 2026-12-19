@@ -296,13 +296,13 @@ function workStatus(status: number) {
           v-model="keyword"
           type="search"
           aria-label="搜索作品" aria-describedby="catalog-search-hint"
-          placeholder="输入作品名、人物或关键词"
+          placeholder="搜索作品名、别名、系列或拼音"
           autocomplete="off"
         >
       </label>
       <button class="catalog-primary" type="submit">搜索</button>
     </form>
-    <p id="catalog-search-hint">可搜标题、别名、系列、人物、公司和标签，支持拼音及首字母；简介参与弱匹配。</p>
+    <p id="catalog-search-hint">支持拼音首字母，也能搜人物、公司和标签。只在简介中出现的结果按相关性排序时靠后。</p>
     </div>
   </section>
   <div class="catalog-directory">
@@ -347,8 +347,9 @@ function workStatus(status: number) {
           class="catalog-chip"
           type="button"
           :aria-label="`移除条件 ${chip.label}`"
+          :title="chip.label"
           @click="changeQuery(chip.clear)"
-        >{{ chip.label }} <CatalogIcon name="close" /></button>
+        ><span>{{ chip.label }}</span><CatalogIcon name="close" /></button>
       </div>
       <div v-if="authRequired" class="catalog-state">
         <h3>登录后查看我的收藏</h3>
