@@ -804,6 +804,8 @@
 }
 
 .detail-comment-like {
+  /* 抵消按钮边框和内边距，让图标与评论正文左对齐。 */
+  margin-inline-start: -9px;
   display: inline-flex;
   min-height: 28px;
   align-items: center;
