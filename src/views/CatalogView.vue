@@ -296,13 +296,12 @@ function workStatus(status: number) {
           v-model="keyword"
           type="search"
           aria-label="搜索作品" aria-describedby="catalog-search-hint"
-          placeholder="搜索作品名、别名、系列或拼音"
+          placeholder="搜索作品"
           autocomplete="off"
         >
       </label>
       <button class="catalog-primary" type="submit">搜索</button>
     </form>
-    <p id="catalog-search-hint">支持拼音首字母，也能搜人物、公司和标签。只在简介中出现的结果按相关性排序时靠后。</p>
     </div>
   </section>
   <div class="catalog-directory">
