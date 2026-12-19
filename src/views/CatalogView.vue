@@ -41,11 +41,12 @@ const pendingAction = ref<
 const dialogWork = ref<CatalogRow | null>(null)
 // 个人筛选需要公开站登录，游客直达带个人条件的地址时只展示登录提示。
 const authRequired = computed(() => query.value.collectionFilter !== 'ALL' && !session.signedIn)
-const sortOptions: { value: CatalogSort; label: string; title: string }[] = [
+const sortOptions = computed<{ value: CatalogSort; label: string; title: string }[]>(() => [
+  ...(query.value.keyword ? [{ value: 'relevance' as const, label: '相关性', title: '按关键词相关性排序' }] : []),
   { value: 'new', label: '最新', title: '日期从新到旧' },
   { value: 'old', label: '最早', title: '日期从旧到新' },
   { value: 'name', label: '名称', title: '按作品名称排序' },
-]
+])
 const typeLabel = computed(() => props.kind === 'anime' ? '放送类型' : '书籍类型')
 const statusLabel = computed(() => props.kind === 'anime' ? '放送状态' : '连载状态')
 const workType = computed(() => props.kind === 'anime' ? filters.value?.broadcastTypes : filters.value?.bookTypes)
@@ -162,6 +163,10 @@ watch([() => props.kind, retryFilters], async ([kind], _, onCleanup) => {
 }, { immediate: true })
 
 function changeQuery(patch: Partial<CatalogQuery>) {
+  // 新搜索按相关性开始，移除关键词时恢复日期排序，其余条件沿用网址。
+  if (patch.keyword !== undefined && patch.keyword !== query.value.keyword) {
+    patch = { ...patch, sort: patch.keyword ? 'relevance' : 'new' }
+  }
   // 个人筛选先登录，登录成功后由待处理动作继续应用同一条件。
   const collectionFilter = patch.collectionFilter
   if (collectionFilter && collectionFilter !== 'ALL' && !session.signedIn) {
@@ -280,6 +285,7 @@ function workStatus(status: number) {
 <template>
   <section class="catalog-intro" aria-labelledby="catalog-title">
     <h1 id="catalog-title">{{ kind === 'anime' ? '动画查询' : '书籍查询' }}</h1>
+    <div class="catalog-search-group">
     <form class="catalog-search" role="search" aria-label="作品搜索" @submit.prevent="changeQuery({ keyword: keyword.trim() })">
       <label class="catalog-search-field">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -289,13 +295,15 @@ function workStatus(status: number) {
         <input
           v-model="keyword"
           type="search"
-          aria-label="搜索作品名称、别名或系列"
-          placeholder="搜索作品名称、别名或系列"
+          aria-label="搜索作品" aria-describedby="catalog-search-hint"
+          placeholder="输入作品名、人物或关键词"
           autocomplete="off"
         >
       </label>
       <button class="catalog-primary" type="submit">搜索</button>
     </form>
+    <p id="catalog-search-hint">可搜标题、别名、系列、人物、公司和标签，支持拼音及首字母；简介参与弱匹配。</p>
+    </div>
   </section>
   <div class="catalog-directory">
     <CatalogFilters

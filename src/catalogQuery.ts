@@ -1,7 +1,7 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { CatalogKind } from '@/api/catalog'
 
-export type CatalogSort = 'new' | 'old' | 'name'
+export type CatalogSort = 'new' | 'old' | 'name' | 'relevance'
 export type CollectionFilter = 'ALL' | 'COLLECTED' | 'UNCOLLECTED'
 
 export interface CatalogQuery {
@@ -20,6 +20,7 @@ export interface CatalogQuery {
 // 公开目录统一每页 20 条，旧链接中的每页条数不参与查询。
 const defaultPageSize = 20
 const sortFields = {
+  relevance: { sortBy: 'RELEVANCE', sortDirection: 'DESC' },
   new: { sortBy: 'DATE', sortDirection: 'DESC' },
   old: { sortBy: 'DATE', sortDirection: 'ASC' },
   name: { sortBy: 'NAME', sortDirection: 'ASC' },
@@ -43,8 +44,9 @@ function integer(value: string, min = 1) {
 export function readCatalogQuery(kind: CatalogKind, query: LocationQuery): CatalogQuery {
   const year = first(query.year)
   const collection = first(query.collectionFilter)
+  const keyword = first(query.keyword).trim()
   return {
-    keyword: first(query.keyword).trim(),
+    keyword,
     typeId: integer(first(query[typeKey(kind)])),
     adaptationTypeId: integer(first(query.adaptationTypeId)),
     regionId: integer(first(query.regionId)),
@@ -54,7 +56,9 @@ export function readCatalogQuery(kind: CatalogKind, query: LocationQuery): Catal
       const id = integer(value ?? '')
       return id === undefined ? [] : [id]
     }))],
-    sort: query.sortBy === 'NAME' ? 'name' : query.sortDirection === 'ASC' ? 'old' : 'new',
+    sort: query.sortBy === 'NAME' ? 'name'
+      : keyword && (!query.sortBy || query.sortBy === 'RELEVANCE') ? 'relevance'
+      : query.sortDirection === 'ASC' ? 'old' : 'new',
     collectionFilter: collection === 'COLLECTED' || collection === 'UNCOLLECTED' ? collection : 'ALL',
     pageNum: integer(first(query.pageNum)) ?? 1,
   }
@@ -70,7 +74,8 @@ export function catalogRouteQuery(kind: CatalogKind, query: CatalogQuery): Locat
     year: query.year || undefined,
     tagIds: query.tagIds.length ? query.tagIds : undefined,
     collectionFilter: query.collectionFilter === 'ALL' ? undefined : query.collectionFilter,
-    ...(query.sort === 'new' ? {} : sortFields[query.sort]),
+    // 带关键词时必须写明日期排序，否则刷新后会回到搜索相关性。
+    ...(query.sort === 'new' && !query.keyword ? {} : sortFields[query.sort]),
     pageNum: query.pageNum === 1 ? undefined : query.pageNum,
   }
 }

@@ -83,9 +83,12 @@ async function getCatalog<T>(path: string, signal: AbortSignal, options: Catalog
   }
   const missing = Boolean(options.allowMissing) && response.status === 404
   if (!response.ok && !missing) throw new Error('资料服务暂时不可用，请稍后重试。')
-  const result: { code: number; data?: T } | null = await response.json().catch(() => null)
+  const result: { code: number; message?: string; data?: T } | null = await response.json().catch(() => null)
   // 代理有时会返回 HTML 错误页，只有后端的 404 业务响应才表示作品不存在。
   if (missing && result?.code === 404) return null
+  // 搜索候选过多等业务反馈直接展示给用户，便于调整关键词。
+  if (result && result.code !== 200 && typeof result.message === 'string' && result.message.trim())
+    throw new Error(result.message)
   if (!response.ok || result?.code !== 200 || result.data == null) throw invalidCatalogData()
   return result.data
 }
